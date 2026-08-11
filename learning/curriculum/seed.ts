@@ -1,0 +1,65 @@
+import type { Skill } from "@/learning/domain/types";
+
+const defaultMastery = {
+  masteryThreshold: 0.8,
+  minimumSuccessfulAttempts: 4,
+  reviewIntervalDays: 3,
+} as const;
+
+export const seedSkills: Skill[] = [
+  {
+    id: "skill-recognise-quantities",
+    slug: "recognise-quantities",
+    title: "Recognise quantities",
+    domain: "Early number sense",
+    difficulty: 1,
+    prerequisites: [],
+    learningObjectives: ["Recognise small quantities without relying only on counting"],
+    mastery: defaultMastery,
+    releaseStatus: "available",
+  },
+  {
+    id: "skill-count-objects",
+    slug: "count-objects",
+    title: "Count objects",
+    domain: "Early number sense",
+    difficulty: 1,
+    prerequisites: [{ skillId: "skill-recognise-quantities", requiredMastery: 0.8 }],
+    learningObjectives: ["Count a collection once and name its total"],
+    mastery: defaultMastery,
+    releaseStatus: "available",
+  },
+  {
+    id: "skill-compare-quantities",
+    slug: "compare-quantities",
+    title: "Compare quantities",
+    domain: "Early number sense",
+    difficulty: 2,
+    prerequisites: [{ skillId: "skill-count-objects", requiredMastery: 0.8 }],
+    learningObjectives: ["Identify which of two collections has more, fewer, or the same"],
+    mastery: defaultMastery,
+    releaseStatus: "available",
+  },
+  {
+    id: "skill-add-within-10",
+    slug: "add-within-10",
+    title: "Add within 10",
+    domain: "Early arithmetic",
+    difficulty: 3,
+    prerequisites: [{ skillId: "skill-compare-quantities", requiredMastery: 0.8 }],
+    learningObjectives: ["Combine two quantities and find a total up to 10"],
+    mastery: defaultMastery,
+    releaseStatus: "coming-soon",
+  },
+  {
+    id: "skill-subtract-within-10",
+    slug: "subtract-within-10",
+    title: "Subtract within 10",
+    domain: "Early arithmetic",
+    difficulty: 3,
+    prerequisites: [{ skillId: "skill-add-within-10", requiredMastery: 0.8 }],
+    learningObjectives: ["Remove part of a quantity and find what remains"],
+    mastery: defaultMastery,
+    releaseStatus: "coming-soon",
+  },
+];

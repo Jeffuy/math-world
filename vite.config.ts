@@ -33,6 +33,7 @@ const localBindingConfig = {
     : [],
 };
 
+// @ts-expect-error Vinext beta currently resolves a second Vite type copy.
 export default defineConfig(async () => {
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool
   // settings; application environment belongs in ignored `.env*` files.
