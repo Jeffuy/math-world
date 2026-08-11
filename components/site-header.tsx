@@ -1,19 +1,19 @@
-/* eslint-disable @next/next/no-html-link-for-pages -- Vinext beta Link transitions are not reliable yet. */
+import Link from "next/link";
 
 export function SiteHeader({ compact = false }: { compact?: boolean }) {
   return (
     <header className={`site-header ${compact ? "site-header-compact" : ""}`}>
       <div className="section-wrap header-inner">
-        <a className="brand-lockup" href="/" aria-label="Mathworld home">
+        <Link className="brand-lockup" href="/" aria-label="Mathworld home">
           <span className="brand-glyph" aria-hidden="true">÷</span>
           mathworld
-        </a>
+        </Link>
         <nav aria-label="Main navigation">
-          {!compact && <a href="/#how-it-works">How it works</a>}
-          <a className="header-learn-link" href={compact ? "/" : "/learn"}>
+          {!compact && <Link href="/#how-it-works">How it works</Link>}
+          <Link className="header-learn-link" href={compact ? "/" : "/learn"}>
             {compact ? "Leave lesson" : "Start learning"}
             <span aria-hidden="true">→</span>
-          </a>
+          </Link>
         </nav>
       </div>
     </header>

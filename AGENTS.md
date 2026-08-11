@@ -1,6 +1,6 @@
 # Mathworld repository guide
 
-Mathworld is a guest-first, mastery-based mathematics learning product. Keep the user-facing experience in English and protect mathematical understanding over engagement metrics.
+Mathworld is a local-first, guest-first, mastery-based mathematics learning product. Keep the user-facing experience in English and protect mathematical understanding over engagement metrics.
 
 Read the relevant durable guide before changing a subsystem:
 
@@ -11,4 +11,4 @@ Read the relevant durable guide before changing a subsystem:
 - Visual and interaction language: `docs/DESIGN.md`
 - Required checks and test strategy: `docs/QUALITY.md`
 
-Keep lesson rules out of React components. Exercise generation must be deterministic by seed; validation must stay presentation-agnostic. XP is effort, mastery is evidence. Do not add accounts, databases, runtime AI, symbolic algebra, or other future infrastructure without an explicit task.
+Keep lesson rules out of React components. Exercise generation must be deterministic by seed; validation must stay presentation-agnostic. XP is effort, mastery is evidence. Do not add accounts, databases, runtime AI, symbolic algebra, deployment configuration, or other future infrastructure without an explicit task.

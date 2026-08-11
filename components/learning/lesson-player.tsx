@@ -1,19 +1,25 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { seedSkills } from "@/learning/curriculum/seed";
-import type { Attempt, LearnerProgress, ValidationResult } from "@/learning/domain/types";
+import type { LearnerProgress, ValidationResult } from "@/learning/domain/types";
 import { generateQuantityRecognition } from "@/learning/exercises/generators/quantity-recognition";
 import { validateAnswer } from "@/learning/exercises/validation";
-import { createInitialSkillState, updateMastery } from "@/learning/mastery/update-mastery";
-import { rewardForXpMilestone, xpForAttempt } from "@/learning/progress/rewards";
+import { createInitialSkillState } from "@/learning/mastery/update-mastery";
 import {
-  addAttemptToProgress,
   createGuestProgress,
   loadGuestProgress,
   saveGuestProgress,
 } from "@/learning/storage/guest-progress";
+import {
+  advanceCompletedExercise,
+  applyExerciseAttempt,
+  getExerciseInstanceState,
+  getLessonSession,
+  INITIAL_QUANTITY_SEED,
+  QUANTITY_LESSON_ID,
+} from "@/learning/sessions/exercise-session";
 import { Mascot } from "@/components/mascot/mascot";
 import { MasteryMeter } from "@/components/progress/mastery-meter";
 
@@ -23,10 +29,21 @@ const initialProgress = createGuestProgress(new Date(0));
 export function LessonPlayer() {
   const reduceMotion = useReducedMotion();
   const [progress, setProgress] = useState<LearnerProgress>(initialProgress);
-  const [seed, setSeed] = useState(2026);
   const [hintsUsed, setHintsUsed] = useState(0);
   const [result, setResult] = useState<ValidationResult | null>(null);
-  const exercise = useMemo(() => generateQuantityRecognition(seed), [seed]);
+  const session = getLessonSession(
+    progress,
+    QUANTITY_LESSON_ID,
+    INITIAL_QUANTITY_SEED,
+  );
+  const seed = session.currentSeed;
+  const exercise = generateQuantityRecognition(seed);
+  const exerciseState = getExerciseInstanceState(
+    progress,
+    session,
+    exercise.id,
+  );
+  const exerciseCompleted = exerciseState.completed;
   const skillState = progress.skillStates[skill.id] ?? createInitialSkillState(skill.id);
 
   useEffect(() => {
@@ -37,32 +54,36 @@ export function LessonPlayer() {
   }, []);
 
   function chooseAnswer(answer: string): void {
-    if (result?.isCorrect) return;
+    if (exerciseCompleted || result?.isCorrect) return;
     const validation = validateAnswer(exercise, answer);
     const attemptedAt = new Date().toISOString();
-    const attemptBase = {
-      id: globalThis.crypto.randomUUID(),
-      exerciseId: exercise.id,
-      skillId: exercise.skillId,
+    const applied = applyExerciseAttempt({
+      progress,
+      lessonId: QUANTITY_LESSON_ID,
+      initialSeed: INITIAL_QUANTITY_SEED,
+      exercise,
+      skill,
       answer,
       validation,
       hintsUsed,
+      attemptId: globalThis.crypto.randomUUID(),
       attemptedAt,
-    };
-    const attempt: Attempt = { ...attemptBase, earnedXp: xpForAttempt(attemptBase) };
-    const nextSkillState = updateMastery(skillState, attempt, skill);
-    let nextProgress = addAttemptToProgress(progress, attempt, nextSkillState);
-    const reward = rewardForXpMilestone(nextProgress.totalXp, attemptedAt);
-    if (reward && !nextProgress.rewards.some(({ id }) => id === reward.id)) {
-      nextProgress = { ...nextProgress, rewards: [...nextProgress.rewards, reward] };
-    }
+    });
     setResult(validation);
-    setProgress(nextProgress);
-    saveGuestProgress(window.localStorage, nextProgress);
+    setProgress(applied.progress);
+    saveGuestProgress(window.localStorage, applied.progress);
   }
 
   function continueLesson(): void {
-    setSeed((current) => current + 97);
+    const nextProgress = advanceCompletedExercise(
+      progress,
+      QUANTITY_LESSON_ID,
+      INITIAL_QUANTITY_SEED,
+      exercise.id,
+    );
+    if (nextProgress === progress) return;
+    setProgress(nextProgress);
+    saveGuestProgress(window.localStorage, nextProgress);
     setHintsUsed(0);
     setResult(null);
   }
@@ -118,7 +139,7 @@ export function LessonPlayer() {
               {exercise.payload.options?.map((option) => (
                 <button
                   className="answer-button"
-                  disabled={result?.isCorrect}
+                  disabled={exerciseCompleted || result?.isCorrect}
                   key={option}
                   onClick={() => chooseAnswer(String(option))}
                   type="button"
@@ -131,7 +152,7 @@ export function LessonPlayer() {
         </AnimatePresence>
 
         <div className="exercise-help">
-          {!result?.isCorrect && (
+          {!exerciseCompleted && !result?.isCorrect && (
             <button
               className="hint-button"
               disabled={hintsUsed > 0}
@@ -141,7 +162,7 @@ export function LessonPlayer() {
               <span aria-hidden="true">◇</span> {hintsUsed > 0 ? "Hint used" : "Show a hint"}
             </button>
           )}
-          {hintsUsed > 0 && !result?.isCorrect && (
+          {hintsUsed > 0 && !exerciseCompleted && !result?.isCorrect && (
             <p className="hint-copy">Trace a tiny circle around each spark. Say one number per spark.</p>
           )}
         </div>
@@ -159,6 +180,17 @@ export function LessonPlayer() {
                   Next idea <span aria-hidden="true">→</span>
                 </button>
               )}
+            </>
+          ) : exerciseCompleted ? (
+            <>
+              <Mascot size="small" />
+              <div>
+                <strong>Exercise complete.</strong>
+                <p>Your evidence is saved. Move on when you are ready.</p>
+              </div>
+              <button className="button button-primary" onClick={continueLesson} type="button">
+                Next idea <span aria-hidden="true">→</span>
+              </button>
             </>
           ) : (
             <p>Choose the number that matches the whole group.</p>

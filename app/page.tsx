@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Mascot } from "@/components/mascot/mascot";
 import { MathExpression } from "@/components/math/math-expression";
 import { SiteHeader } from "@/components/site-header";
@@ -41,9 +42,9 @@ export default function Home() {
               then helps it grow, one connected idea at a time.
             </p>
             <div className="hero-actions">
-              <a className="button button-primary" href="/learn">
+              <Link className="button button-primary" href="/learn">
                 Try a tiny lesson <span aria-hidden="true">→</span>
-              </a>
+              </Link>
               <a className="text-link" href="#how-it-works">See how it works</a>
             </div>
             <p className="guest-note"><span aria-hidden="true">●</span> No account. About two minutes.</p>
@@ -130,7 +131,7 @@ export default function Home() {
             <p className="section-kicker">Your first idea is waiting</p>
             <h2>Ready to notice<br />something <em>new?</em></h2>
           </div>
-          <a className="button button-dark" href="/learn">Start learning <span aria-hidden="true">→</span></a>
+          <Link className="button button-dark" href="/learn">Start learning <span aria-hidden="true">→</span></Link>
         </section>
       </main>
       <footer className="site-footer section-wrap">

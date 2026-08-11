@@ -76,6 +76,21 @@ export interface Attempt {
   attemptedAt: string;
 }
 
+export interface ExerciseInstanceState {
+  exerciseId: string;
+  attempts: number;
+  incorrectAttempts: number;
+  awardedXp: number;
+  completed: boolean;
+  completedAt: string | null;
+}
+
+export interface LessonSessionState {
+  lessonId: string;
+  currentSeed: number;
+  exerciseStates: Record<string, ExerciseInstanceState>;
+}
+
 export type MasteryStatus = "new" | "learning" | "mastered" | "review-due";
 
 export interface SkillState {
@@ -89,11 +104,12 @@ export interface SkillState {
 }
 
 export interface LearnerProgress {
-  schemaVersion: 1;
+  schemaVersion: 2;
   learnerId: string;
   totalXp: number;
   currentStreak: number;
   skillStates: Record<string, SkillState>;
+  lessonSessions: Record<string, LessonSessionState>;
   attempts: Attempt[];
   rewards: Reward[];
   updatedAt: string;

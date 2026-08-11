@@ -1,7 +1,19 @@
-import type { Attempt, Reward } from "@/learning/domain/types";
+import type { ExerciseInstanceState, Reward, ValidationResult } from "@/learning/domain/types";
 
-export function xpForAttempt(attempt: Pick<Attempt, "validation">): number {
-  return attempt.validation.isCorrect ? 10 : 5;
+export const MAX_XP_PER_EXERCISE = 10;
+const FIRST_INCORRECT_XP = 5;
+
+export function xpForExerciseAttempt(
+  exerciseState: ExerciseInstanceState,
+  validation: Pick<ValidationResult, "isCorrect">,
+): number {
+  const remainingXp = Math.max(0, MAX_XP_PER_EXERCISE - exerciseState.awardedXp);
+  if (remainingXp === 0) return 0;
+  if (validation.isCorrect) return remainingXp;
+  if (exerciseState.incorrectAttempts === 0) {
+    return Math.min(FIRST_INCORRECT_XP, remainingXp);
+  }
+  return 0;
 }
 
 export function rewardForXpMilestone(totalXp: number, earnedAt: string): Reward | null {

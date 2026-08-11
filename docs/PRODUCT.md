@@ -18,7 +18,7 @@ The promise is: **make every idea click**. Playfulness should lower anxiety and 
 8. Mathematical ideas should be visual and interactive where that helps understanding.
 9. The experience is mobile-first and reduced-motion aware.
 10. Visitors can experience mathematics before creating an account.
-11. The MVP is local, guest-first, and has no authentication.
+11. The MVP is local-first, guest-first, and has no authentication.
 12. The MVP has no runtime LLM or remote learner service.
 13. Curriculum and exercises are data-driven and extensible.
 14. Exercise generation is deterministic for a given seed.
@@ -29,7 +29,7 @@ The promise is: **make every idea click**. Playfulness should lower anxiety and 
 
 The MVP includes a public landing route, one working quantity-recognition lesson at `/learn`, a five-skill seed graph, local guest progress, a placeholder mascot, and separate mastery and XP readouts.
 
-The MVP does not include user accounts, cross-device sync, payments, a teacher dashboard, content authoring UI, a large curriculum, runtime AI, symbolic engines, rich equation input, three-dimensional visuals, or production analytics. Those require separate product decisions.
+The MVP does not include user accounts, cross-device sync, payments, a teacher dashboard, content authoring UI, a large curriculum, runtime AI, symbolic engines, rich equation input, three-dimensional visuals, production analytics, or deployment infrastructure. Those require separate product decisions.
 
 ## Success signals
 
