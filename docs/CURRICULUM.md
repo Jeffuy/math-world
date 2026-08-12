@@ -8,14 +8,13 @@ The graph validator rejects duplicate IDs, repeated or missing prerequisite refe
 
 ## Foundation concept map
 
-The seed map contains 23 concepts. It is intentionally wider than the three released exemplar journeys:
+The seed map contains 23 concepts. It is intentionally wider than the six released journeys:
 
 ```text
 Quantity and counting
-├─ see small quantities
-├─ count each object once
-├─ keep the counting order
-└─ know how many (cardinality) [exemplar]
+├─ see small quantities [journey] ─────┐
+├─ count each object once [journey] ───┼─ know how many (cardinality) [journey]
+└─ keep the counting order [journey] ──┘
    ├─ keep quantity through change
    ├─ compare quantities
    └─ build and break apart quantities [exemplar]
@@ -41,7 +40,7 @@ number bonds + order numbers
 └─ compose groups of ten
 ```
 
-The source data carries the complete edges where the compact diagram omits cross-links. This is a concept graph, not a promised release plan. Concepts without full teaching content remain `coming-soon`.
+The three counting foundations are parallel roots; none is fabricated as a prerequisite of another. Cardinality requires evidence from all three. Written numeral recognition remains a separate root and later connects to quantity after cardinality. The source data carries the complete edges where the compact diagram omits cross-links. This is a concept graph, not a promised release plan. Concepts without full teaching content remain `coming-soon`.
 
 ## Lesson authoring boundary
 
@@ -57,7 +56,7 @@ React may interpret interaction kinds and display representations. It must not c
 
 When adding a concept, define the mathematical idea and prerequisite evidence first. Then identify useful representations and likely misconceptions. Only then author a lesson sequence and registered deterministic generator where assessment is needed.
 
-New content should earn its place by teaching a relationship or exposing a misconception. Do not expand the map with arbitrary ranges such as “add within 10” and “add within 20” when the mathematical idea is unchanged.
+New content should earn its place by teaching a relationship or exposing a misconception. Do not expand the map with arbitrary ranges such as “add within 10” and “add within 20” when the mathematical idea is unchanged. A released concept needs a full immediate journey and a separately authored delayed-review step with honest representation and support metadata.
 
 ## Determinism
 

@@ -35,8 +35,8 @@ test("the landing route renders through the local Next.js server", async () => {
   const html = await response.text();
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
-  assert.match(html, /Make every idea/);
-  assert.match(html, /Try a tiny lesson/);
+  assert.match(html, /Build ideas that/);
+  assert.match(html, /Move them apart/);
   assert.doesNotMatch(html, /codex-preview|signin-with-chatgpt/i);
 });
 
@@ -44,9 +44,9 @@ test("the guest learning route renders without external infrastructure", async (
   const response = await fetch(`${baseUrl}/learn`);
   const html = await response.text();
   assert.equal(response.status, 200);
-  assert.match(html, /How many stays how many/);
-  assert.match(html, /See the whole group/);
-  assert.match(html, /Three ideas, taught from objects to transfer/);
+  assert.match(html, /Continue learning/);
+  assert.match(html, /See a small amount as a whole/);
+  assert.match(html, /Explore the lesson library/);
   assert.match(html, /Progress stays on this device/);
   assert.doesNotMatch(html, /sign in|create account|password/i);
 });

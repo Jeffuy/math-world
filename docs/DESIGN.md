@@ -14,11 +14,13 @@ Mathworld should feel warm, intelligent, and quietly playful—closer to a thoug
 - Offer hints one level at a time, beginning with visual attention before strategy or worked explanation.
 - Feedback names what happened and gives a concrete next action. It never shames a mistake.
 - Show mastery and XP as separate labelled systems. Completion language must not imply mastery.
+- Lead `/learn` with one recommended action and its reason. Keep the full lesson library behind a secondary exploration control.
+- Explain learning progress with three learner-facing milestones: use it independently, use it somewhere new, and remember it later. Keep raw evidence counters internal.
 - Motion may reveal a new state or mathematical transformation; it must not be required to infer the mathematics.
 
 ## Representations
 
-Objects, structured dots, part-whole diagrams, stories, numerals, equations, and number lines are not interchangeable decoration. The lesson data declares the intended representation, and transitions between representations should have a stated learning purpose.
+Objects, structured dots, number-word sequences, part-whole diagrams, stories, numerals, equations, and number lines are not interchangeable decoration. The lesson data declares the intended representation and support level, and transitions between representations should have a stated learning purpose. Do not leak a concrete model into a story-only or equation-only assessment.
 
 Object layouts should support counting paths and grouping without making the answer visually accidental. Colour can distinguish parts but cannot be the only way the distinction is communicated.
 

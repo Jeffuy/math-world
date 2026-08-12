@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { QuantityDiscovery } from "@/components/landing/quantity-discovery";
 import { Mascot } from "@/components/mascot/mascot";
 import { MathExpression } from "@/components/math/math-expression";
 import { SiteHeader } from "@/components/site-header";
@@ -11,21 +12,21 @@ const learningIdeas = [
   },
   {
     number: "02",
-    title: "Prove it sticks",
-    copy: "Mastery grows from repeated evidence — never from one lucky answer.",
+    title: "Use it independently",
+    copy: "Progress comes from doing the mathematics without an answer being given away.",
   },
   {
     number: "03",
-    title: "Return at the right time",
-    copy: "Gentle review brings earlier ideas back before they fade.",
+    title: "Remember it later",
+    copy: "A fresh review after time has passed checks whether understanding really stayed.",
   },
 ];
 
 const pathSkills = [
-  { label: "Recognise quantities", state: "ready" },
-  { label: "Count objects", state: "next" },
-  { label: "Compare quantities", state: "locked" },
-  { label: "Add within 10", state: "locked" },
+  { id: "subitising", title: "See small quantities" },
+  { id: "one-to-one", title: "Count each object once" },
+  { id: "stable-order", title: "Keep the counting order" },
+  { id: "cardinality", title: "Know how many" },
 ];
 
 export default function Home() {
@@ -36,45 +37,28 @@ export default function Home() {
         <section className="hero section-wrap" aria-labelledby="hero-title">
           <div className="hero-copy">
             <div className="eyebrow"><span aria-hidden="true">✦</span> Built for understanding</div>
-            <h1 id="hero-title">Make every idea <em>click.</em></h1>
+            <h1 id="hero-title">Build ideas that <em>connect.</em></h1>
             <p className="hero-lede">
-              A playful mathematics world that waits for real understanding —
-              then helps it grow, one connected idea at a time.
+              Mathworld guides you through the prerequisite ideas beneath mathematics,
+              then checks that you can use them now and remember them later.
             </p>
             <div className="hero-actions">
               <Link className="button button-primary" href="/learn">
-                Try a tiny lesson <span aria-hidden="true">→</span>
+                Start with a tiny idea <span aria-hidden="true">→</span>
               </Link>
-              <a className="text-link" href="#how-it-works">See how it works</a>
+              <a className="text-link" href="#how-it-works">See how learning works</a>
             </div>
-            <p className="guest-note"><span aria-hidden="true">●</span> No account. About two minutes.</p>
+            <p className="guest-note"><span aria-hidden="true">●</span> No account. Progress stays on this device.</p>
           </div>
 
-          <div className="hero-playground" aria-label="A preview of an interactive quantity lesson">
-            <div className="playground-topline">
-              <span>Quantity spark</span>
-              <span className="lesson-step">1 of 4</span>
-            </div>
-            <div className="playground-progress" aria-hidden="true"><span /></div>
-            <p className="playground-question">How many sparks do you see?</p>
-            <div className="spark-cluster" aria-label="A group of five sparks">
-              <i /><i /><i /><i /><i />
-            </div>
-            <div className="answer-preview" aria-hidden="true">
-              <span>4</span><span className="selected">5 <b>✓</b></span><span>6</span>
-            </div>
-            <div className="playground-footer">
-              <Mascot size="small" />
-              <p><strong>You saw the whole group!</strong><br />That quick look is called subitising.</p>
-            </div>
-          </div>
+          <QuantityDiscovery />
         </section>
 
         <section className="principle-strip" aria-label="Mathworld principles">
           <div className="section-wrap principle-grid">
-            <p><span className="principle-icon" aria-hidden="true">◎</span><span><strong>Guest-first</strong>Start before signing up</span></p>
-            <p><span className="principle-icon" aria-hidden="true">↗</span><span><strong>Mastery-led</strong>Progress means understanding</span></p>
-            <p><span className="principle-icon" aria-hidden="true">⌁</span><span><strong>Connected</strong>Every idea has a why</span></p>
+            <p><span className="principle-icon" aria-hidden="true">◎</span><span><strong>Guest-first</strong>Begin without an account</span></p>
+            <p><span className="principle-icon" aria-hidden="true">↗</span><span><strong>Evidence-led</strong>Progress means understanding</span></p>
+            <p><span className="principle-icon" aria-hidden="true">⌁</span><span><strong>Connected</strong>Foundations open what comes next</span></p>
           </div>
         </section>
 
@@ -82,11 +66,11 @@ export default function Home() {
           <div className="section-heading">
             <div>
               <p className="section-kicker">How learning works</p>
-              <h2 id="method-title">Less rushing.<br /><em>More knowing.</em></h2>
+              <h2 id="method-title">Proficient today.<br /><em>Mastered after review.</em></h2>
             </div>
             <p>
-              XP celebrates effort. Mastery records what you can reliably do.
-              They work together, but they are never confused.
+              Mathworld first looks for independent and flexible use. A later question,
+              with a fresh example, checks whether the idea became lasting knowledge.
             </p>
           </div>
           <div className="idea-grid">
@@ -103,22 +87,26 @@ export default function Home() {
         <section className="path-section">
           <div className="section-wrap path-layout">
             <div className="path-copy">
-              <p className="section-kicker">A path that makes sense</p>
-              <h2>Ideas grow from<br /><em>other ideas.</em></h2>
+              <p className="section-kicker">A concept graph, not a level list</p>
+              <h2>Several roots can support<br /><em>one bigger idea.</em></h2>
               <p>
-                Mathworld maps prerequisites, so practice always has a purpose.
-                Your route changes as your understanding changes.
+                Seeing small groups, pairing one word with each object, and keeping
+                number words in order are parallel foundations. Together, they prepare
+                the idea that the final count tells how many.
               </p>
               <div className="math-note">
                 <MathExpression expression="3 + 2 = 5" label="three plus two equals five" />
-                <span>Notation is introduced when the idea beneath it is ready.</span>
+                <span>Symbols arrive after the quantities and relationships make sense.</span>
               </div>
             </div>
-            <ol className="skill-path" aria-label="An example mathematics learning path">
+            <ol className="skill-path" aria-label="A connected mathematics learning path">
               {pathSkills.map((skill, index) => (
-                <li className={`path-node path-node-${skill.state}`} key={skill.label}>
+                <li className={`path-node ${index < 3 ? "path-node-ready" : "path-node-next"}`} key={skill.id}>
                   <span className="node-marker" aria-hidden="true">{index + 1}</span>
-                  <span><strong>{skill.label}</strong><small>{skill.state === "ready" ? "Ready to explore" : skill.state === "next" ? "Opens next" : "Build the foundations first"}</small></span>
+                  <span>
+                    <strong>{skill.title}</strong>
+                    <small>{index < 3 ? "A parallel foundation" : "Opens when the foundations are ready"}</small>
+                  </span>
                 </li>
               ))}
             </ol>
@@ -128,8 +116,8 @@ export default function Home() {
         <section className="closing-section section-wrap">
           <Mascot size="large" />
           <div>
-            <p className="section-kicker">Your first idea is waiting</p>
-            <h2>Ready to notice<br />something <em>new?</em></h2>
+            <p className="section-kicker">Your next useful idea is ready</p>
+            <h2>Follow a path shaped by<br />what you <em>understand.</em></h2>
           </div>
           <Link className="button button-dark" href="/learn">Start learning <span aria-hidden="true">→</span></Link>
         </section>

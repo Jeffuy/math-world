@@ -3,6 +3,7 @@ export type SkillReleaseStatus = "available" | "coming-soon" | "hidden";
 export type RepresentationKind =
   | "objects"
   | "structured-dots"
+  | "number-words"
   | "numerals"
   | "part-whole"
   | "story"
@@ -97,6 +98,7 @@ export interface LessonStepContent {
   choices?: LessonChoice[];
   expectedAnswer?: string;
   reveal?: string;
+  sequence?: string[];
 }
 
 export interface StepAssessment {
@@ -130,6 +132,7 @@ export interface Lesson {
   objective: string;
   initialSeed: number;
   steps: LessonStep[];
+  reviewStep: LessonStep;
 }
 
 export type ExerciseKind = "select-number" | "select-statement";
@@ -189,7 +192,12 @@ export interface LessonSessionState {
   exerciseStates: Record<string, ExerciseInstanceState>;
 }
 
-export type MasteryStatus = "new" | "learning" | "mastered" | "review-due";
+export type MasteryStatus =
+  | "new"
+  | "learning"
+  | "proficient"
+  | "review-due"
+  | "mastered";
 
 export interface EvidenceCount {
   successfulAttempts: number;
@@ -206,11 +214,13 @@ export interface SkillState {
   evidenceByType: EvidenceByType;
   status: MasteryStatus;
   lastPracticedAt: string | null;
+  proficientAt: string | null;
   reviewDueAt: string | null;
+  masteredAt: string | null;
 }
 
 export interface LearnerProgress {
-  schemaVersion: 3;
+  schemaVersion: 4;
   learnerId: string;
   totalXp: number;
   currentStreak: number;
@@ -219,6 +229,21 @@ export interface LearnerProgress {
   attempts: Attempt[];
   rewards: Reward[];
   updatedAt: string;
+}
+
+export type LearningActivityKind =
+  | "start"
+  | "continue"
+  | "strengthen-foundation"
+  | "delayed-review"
+  | "explore"
+  | "wait-for-review";
+
+export interface LearningActivity {
+  kind: LearningActivityKind;
+  skillId: string;
+  lessonId: string;
+  reason: string;
 }
 
 export interface Reward {

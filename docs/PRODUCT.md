@@ -29,10 +29,12 @@ Playfulness should lower anxiety and invite experimentation. It must never repla
 The current foundation includes:
 
 - a 23-concept prerequisite graph spanning quantity, numerals, part-whole reasoning, early operations, and place-value foundations;
-- three polished exemplar journeys at `/learn`: cardinality, composing/decomposing quantities, and addition as combining;
+- six complete journeys at `/learn`: three parallel counting foundations, cardinality, composing/decomposing quantities, and addition as combining;
 - reusable object, rearrangement, touch-count, part-whole, group-combining, choice, reflection, and teach-the-mascot interactions;
 - data-defined lesson phases, representations, difficulty, evidence, progressive hints, and misconception targets;
 - deterministic assessed exercises, device-local progress, and separate effort and mastery systems.
+
+`/learn` opens on one recommended activity rather than a course catalogue. Due retention checks come first, unfinished prerequisite work comes next, and new concepts open only when their foundations are proficient. The lesson library remains available as secondary exploration; exploring a blocked concept may earn effort XP but cannot create mastery evidence.
 
 The concept map is broader than the released lesson library on purpose. It establishes prerequisite structure without pretending that the unreleased concepts already have teaching content.
 

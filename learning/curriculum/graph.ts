@@ -1,4 +1,4 @@
-import type { Skill } from "@/learning/domain/types";
+import type { Skill, SkillState } from "@/learning/domain/types";
 
 export interface CurriculumValidation {
   isValid: boolean;
@@ -65,9 +65,14 @@ export function validateCurriculum(skills: Skill[]): CurriculumValidation {
 
 export function arePrerequisitesMet(
   skill: Skill,
-  masteryBySkillId: Record<string, number>,
+  stateBySkillId: Record<string, SkillState | undefined>,
 ): boolean {
-  return skill.prerequisites.every(
-    ({ skillId, requiredMastery }) => (masteryBySkillId[skillId] ?? 0) >= requiredMastery,
-  );
+  return skill.prerequisites.every(({ skillId, requiredMastery }) => {
+    const state = stateBySkillId[skillId];
+    return (
+      state !== undefined &&
+      state.masteryScore >= requiredMastery &&
+      ["proficient", "review-due", "mastered"].includes(state.status)
+    );
+  });
 }

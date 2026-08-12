@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Mascot } from "@/components/mascot/mascot";
 import { ObjectGroup } from "@/components/learning/object-group";
 import type { GeneratedExercise, LessonStep } from "@/learning/domain/types";
+import { resolveExercisePresentation } from "@/learning/exercises/presentation";
 
 interface LessonInteractionProps {
   step: LessonStep;
@@ -24,7 +25,6 @@ export function LessonInteraction({
 
   return (
     <div className="learning-interaction">
-      {step.content.story && <p className="story-card">{step.content.story}</p>}
       {step.interaction === "notice" && (
         <RevealScene step={step} onInteracted={onInteracted} />
       )}
@@ -250,7 +250,7 @@ function AssessmentScene({
   exercise: GeneratedExercise | null;
 }) {
   const content = exercise?.payload ?? step.content;
-  return <ContentScene step={step} content={content} assessed />;
+  return <ContentScene step={step} content={content} exercise={exercise} assessed />;
 }
 
 function TeachMascotScene({ step }: { step: LessonStep }) {
@@ -268,16 +268,62 @@ function TeachMascotScene({ step }: { step: LessonStep }) {
 function ContentScene({
   step,
   content,
+  exercise = null,
   assessed = false,
 }: {
   step: LessonStep;
   content: LessonStep["content"];
+  exercise?: GeneratedExercise | null;
   assessed?: boolean;
 }) {
+  const presentation = exercise
+    ? resolveExercisePresentation(exercise)
+    : null;
+
+  if (presentation?.showStoryOnly) {
+    return <p className="story-card">{content.story ?? "Use the situation described in the question."}</p>;
+  }
+
+  if (presentation?.showEquationOnly) {
+    return <p className="equation-card">{content.equation}</p>;
+  }
+
+  if (presentation?.showSequence) {
+    return <SequenceScene sequence={content.sequence ?? []} />;
+  }
+
+  if (presentation?.showPartWholeDiagram) {
+    const findMissingPart = step.assessment?.generatorId === "part-whole-missing-part-v1";
+    return (
+      <div className="part-whole-scene part-whole-static">
+        <div className="whole-label">
+          <span>Whole</span>
+          <strong>{findMissingPart ? content.total : "?"}</strong>
+        </div>
+        <div className="part-grid">
+          <div className="part-card"><span>Part</span><strong>{content.groupA}</strong></div>
+          <div className="part-card"><span>Part</span><strong>{content.groupB}</strong></div>
+        </div>
+      </div>
+    );
+  }
+
+  if (presentation && !presentation.showConcreteObjects) {
+    return <p className="no-visual-support">Use the information in the question. The complete object model is intentionally hidden.</p>;
+  }
+
+  if (!exercise && content.story) {
+    return <p className="story-card">{content.story}</p>;
+  }
+
+  if (!exercise && content.sequence) {
+    return <SequenceScene sequence={content.sequence} />;
+  }
+
   if (
     content.groupA !== undefined &&
     content.total !== undefined &&
-    (step.representation === "part-whole" ||
+    (!exercise && step.representation === "part-whole" ||
       step.assessment?.generatorId === "part-whole-missing-part-v1")
   ) {
     const hideSecondPart = assessed && step.assessment?.generatorId === "part-whole-missing-part-v1";
@@ -315,4 +361,16 @@ function ContentScene({
 
   if (content.equation) return <p className="equation-card">{content.equation}</p>;
   return null;
+}
+
+function SequenceScene({ sequence }: { sequence: string[] }) {
+  return (
+    <ol className="sequence-strip" aria-label={`Counting sequence: ${sequence.join(", ")}`}>
+      {sequence.map((word, index) => (
+        <li className={word === "?" ? "sequence-missing" : ""} key={`${word}-${index}`}>
+          {word}
+        </li>
+      ))}
+    </ol>
+  );
 }

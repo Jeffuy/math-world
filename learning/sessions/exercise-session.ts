@@ -10,7 +10,10 @@ import type {
   Skill,
   ValidationResult,
 } from "@/learning/domain/types";
+import { arePrerequisitesMet } from "@/learning/curriculum/graph";
+import { isEvidenceProfileEligible } from "@/learning/mastery/evidence-eligibility";
 import { createInitialSkillState, updateMastery } from "@/learning/mastery/update-mastery";
+import { isDelayedReviewDue } from "@/learning/mastery/update-mastery";
 import { rewardForXpMilestone, xpForExerciseAttempt } from "@/learning/progress/rewards";
 
 export const EXERCISE_SEED_STEP = 97;
@@ -35,6 +38,7 @@ export interface ApplyExerciseAttemptResult {
   progress: LearnerProgress;
   attempt: Attempt;
   acceptedForMastery: boolean;
+  acceptedForCompletion: boolean;
 }
 
 export function nextExerciseSeed(seed: number): number {
@@ -102,8 +106,27 @@ export function applyExerciseAttempt(
     input.exercise.id,
   );
   const isCurrentExercise = input.exercise.seed === session.currentSeed;
-  const acceptedForMastery = isCurrentExercise && !exerciseState.completed;
-  const earnedXp = acceptedForMastery
+  const acceptedForCompletion = isCurrentExercise && !exerciseState.completed;
+  const currentSkillState =
+    input.progress.skillStates[input.skill.id] ??
+    createInitialSkillState(input.skill.id);
+  const prerequisitesMet = arePrerequisitesMet(
+    input.skill,
+    input.progress.skillStates,
+  );
+  const profileEligible = isEvidenceProfileEligible(
+    input.exercise,
+    input.evidenceType,
+  );
+  const reviewEligible =
+    input.evidenceType !== "delayed-review" ||
+    isDelayedReviewDue(currentSkillState, new Date(input.attemptedAt));
+  const acceptedForMastery =
+    acceptedForCompletion &&
+    prerequisitesMet &&
+    profileEligible &&
+    reviewEligible;
+  const earnedXp = acceptedForCompletion
     ? xpForExerciseAttempt(exerciseState, input.validation)
     : 0;
   const attempt: Attempt = {
@@ -120,10 +143,11 @@ export function applyExerciseAttempt(
     attemptedAt: input.attemptedAt,
   };
 
-  if (!acceptedForMastery) {
+  if (!acceptedForCompletion) {
     return {
       attempt,
       acceptedForMastery,
+      acceptedForCompletion,
       progress: {
         ...input.progress,
         lessonSessions: {
@@ -154,23 +178,25 @@ export function applyExerciseAttempt(
       ? input.attemptedAt
       : exerciseState.completedAt,
   };
-  const currentSkillState =
-    input.progress.skillStates[input.skill.id] ??
-    createInitialSkillState(input.skill.id);
-  const nextSkillState = updateMastery(currentSkillState, attempt, input.skill);
+  const nextSkillState = acceptedForMastery
+    ? updateMastery(currentSkillState, attempt, input.skill)
+    : currentSkillState;
   const totalXp = input.progress.totalXp + earnedXp;
   const milestone = rewardForXpMilestone(totalXp, input.attemptedAt);
 
   return {
     attempt,
     acceptedForMastery,
+    acceptedForCompletion,
     progress: {
       ...input.progress,
       totalXp,
-      skillStates: {
-        ...input.progress.skillStates,
-        [input.skill.id]: nextSkillState,
-      },
+      skillStates: acceptedForMastery
+        ? {
+            ...input.progress.skillStates,
+            [input.skill.id]: nextSkillState,
+          }
+        : input.progress.skillStates,
       lessonSessions: {
         ...input.progress.lessonSessions,
         [input.lessonId]: {
@@ -188,6 +214,32 @@ export function applyExerciseAttempt(
           ? [...input.progress.rewards, milestone]
           : input.progress.rewards,
       updatedAt: input.attemptedAt,
+    },
+  };
+}
+
+export function retireAttemptedExercise(
+  progress: LearnerProgress,
+  lessonId: string,
+  initialSeed: number,
+  exerciseId: string,
+): LearnerProgress {
+  const session = getLessonSession(progress, lessonId, initialSeed);
+  const exerciseState = getExerciseInstanceState(progress, session, exerciseId);
+  if (exerciseState.attempts === 0) return progress;
+
+  return {
+    ...progress,
+    lessonSessions: {
+      ...progress.lessonSessions,
+      [lessonId]: {
+        ...session,
+        currentSeed: nextExerciseSeed(session.currentSeed),
+        exerciseStates: {
+          ...session.exerciseStates,
+          [exerciseState.exerciseId]: exerciseState,
+        },
+      },
     },
   };
 }

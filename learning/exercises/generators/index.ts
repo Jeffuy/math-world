@@ -8,6 +8,9 @@ import type {
 import { createSeededRandom, shuffleWithSeed } from "@/learning/math/seeded-random";
 
 export const registeredGeneratorIds = [
+  "subitizing-collection-v1",
+  "one-to-one-collection-v1",
+  "counting-sequence-v1",
   "cardinality-collection-v1",
   "part-whole-missing-part-v1",
   "addition-combining-v1",
@@ -58,7 +61,7 @@ function interpolatePrompt(
   prompt: string,
   payload: LessonStep["content"],
 ): string {
-  return prompt.replaceAll(
+  return prompt.replace("{sequence}", payload.sequence?.join(", ") ?? "?").replaceAll(
     /\{(quantity|groupA|groupB|total)\}/g,
     (_, key: "quantity" | "groupA" | "groupB" | "total") =>
       String(payload[key] ?? "?"),
@@ -74,14 +77,43 @@ function generatePayload(
   const { min, max } = assessment.difficulty.quantityRange;
 
   switch (assessment.generatorId) {
+    case "subitizing-collection-v1":
+    case "one-to-one-collection-v1":
     case "cardinality-collection-v1": {
       const quantity = integerBetween(random, min, max);
       return {
         payload: {
           quantity,
+          ...(assessment.generatorId === "subitizing-collection-v1"
+            ? { arrangement: step.content.arrangement ?? ("five-frame" as const) }
+            : step.content.arrangement
+              ? { arrangement: step.content.arrangement }
+              : {}),
           choices: numberChoices(quantity, min, max, seed + 17),
         },
         expectedAnswer: String(quantity),
+      };
+    }
+    case "counting-sequence-v1": {
+      const words = ["one", "two", "three", "four", "five", "six", "seven", "eight"];
+      const sequenceLength = integerBetween(random, Math.max(3, min), Math.min(8, max));
+      const missingIndex = integerBetween(random, 1, sequenceLength - 1);
+      const expectedAnswer = words[missingIndex]!;
+      const sequence = words.slice(0, sequenceLength);
+      sequence[missingIndex] = "?";
+      const distractors = shuffleWithSeed(
+        words.filter((word) => word !== expectedAnswer),
+        seed + 19,
+      ).slice(0, 2);
+      return {
+        payload: {
+          sequence,
+          choices: shuffleWithSeed(
+            [expectedAnswer, ...distractors].slice(0, 3),
+            seed + 23,
+          ).map((word) => ({ value: word, label: word })),
+        },
+        expectedAnswer,
       };
     }
     case "part-whole-missing-part-v1": {
@@ -93,6 +125,7 @@ function generatePayload(
           total,
           groupA,
           groupB: missingPart,
+          equation: `${groupA} + ? = ${total}`,
           choices: numberChoices(missingPart, 0, total, seed + 29),
         },
         expectedAnswer: String(missingPart),

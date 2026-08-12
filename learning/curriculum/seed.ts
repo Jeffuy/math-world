@@ -52,6 +52,7 @@ export const seedSkills: Skill[] = [
     idea: "Small collections can be recognised as wholes without counting each object.",
     objectives: ["Recognise structured quantities to five without one-by-one counting"],
     representations: ["objects", "structured-dots"],
+    releaseStatus: "available",
   }),
   defineSkill({
     id: "skill-one-to-one-correspondence",
@@ -61,6 +62,7 @@ export const seedSkills: Skill[] = [
     objectives: ["Coordinate touching or tracking objects with one count word each"],
     representations: ["objects"],
     misconceptions: ["quantity-one-to-one-correspondence"],
+    releaseStatus: "available",
   }),
   defineSkill({
     id: "skill-stable-counting-order",
@@ -68,7 +70,8 @@ export const seedSkills: Skill[] = [
     domain: "Quantity and counting",
     idea: "Number words follow a stable order whenever we count.",
     objectives: ["Use number words in a consistent sequence"],
-    representations: ["objects", "numerals"],
+    representations: ["objects", "number-words"],
+    releaseStatus: "available",
   }),
   defineSkill({
     id: "skill-cardinality",
@@ -80,6 +83,11 @@ export const seedSkills: Skill[] = [
       "Recognise that rearranging objects does not change how many there are",
     ],
     representations: ["objects", "structured-dots", "numerals"],
+    prerequisites: requires(
+      "skill-subitize-small-quantities",
+      "skill-one-to-one-correspondence",
+      "skill-stable-counting-order",
+    ),
     misconceptions: [
       "quantity-one-to-one-correspondence",
       "cardinality-spread-means-more",

@@ -10,7 +10,7 @@ see → touch → discover → guided → independent → explain → transfer �
 
 The phase names express learning intent, not mandatory screen templates. A step also declares its representation, interaction, guidance, hint ladder, misconception targets, and optional assessment. React renders these definitions; it does not invent skill-specific teaching or correctness rules.
 
-The three seed journeys use the full arc through review. “Master” is not a completion screen: it is a later state earned from varied evidence and delayed review.
+The six seed journeys use the full arc. Each lesson also owns a separate generated `reviewStep` that is not part of the immediate journey. “Master” is not a completion screen: it is a later state earned from a fresh delayed review.
 
 ## Evidence, not completion
 
@@ -26,7 +26,9 @@ Correct responses add provisional mastery evidence according to context:
 
 Incorrect responses subtract a small context-sensitive amount between `0.02` and `0.06`. A correct response is multiplied by the strongest hint used: no hint `1.00`, level 1 `0.85`, level 2 `0.65`, level 3 `0.45`, and level 4 `0.25`.
 
-A skill is mastered only when all configured gates are met. The seed configuration requires a score of at least `0.8`, four successful attempts, two independent successes, and one transfer success. Guided repetition alone can therefore never establish mastery.
+A skill becomes **proficient** when all configured immediate gates are met. The seed configuration requires a score of at least `0.8`, four successful attempts, two independent successes, and one transfer success. Guided repetition alone can therefore never establish proficiency.
+
+Proficiency schedules a retention check three days later. Only a correct delayed-review response submitted when that review is due changes the state to **mastered**. An incorrect delayed review returns the concept to `learning`, keeps its evidence history, and restarts the teaching journey with a new generated example. Repeating ordinary items in the same session can never establish retained mastery.
 
 These values are an explicit, transparent foundation heuristic rather than a researched psychometric model. Change them only with tests and a documented learning rationale.
 
@@ -48,7 +50,9 @@ Skill records do not contain a scalar difficulty. Difficulty belongs to each ass
 
 This keeps “cardinality” as a stable mathematical idea while allowing many concrete, representational, symbolic, guided, independent, and transfer instances.
 
-Representations are recorded on both lesson steps and attempts. A change of surface is not automatically transfer: the author must mark the evidence context deliberately.
+Representations are recorded on both lesson steps and attempts. Rendering follows this metadata: story assessment does not reveal a concrete object model, equation assessment shows the symbolic relationship, number-word sequences render as sequences, and part-whole assessment uses the corresponding diagram. `visualSupport` can deliberately suppress a complete model.
+
+A change of surface is not automatically transfer. Transfer and delayed-review evidence is rejected if it claims the same context or full visual support. Lesson validation also requires the retained check to vary the independent representation.
 
 ## Hints and misconceptions
 
@@ -70,10 +74,12 @@ Each assessed lesson step uses a registered versioned generator and a persisted 
 
 ## Review and selection
 
-When a skill becomes mastered, it receives a `reviewDueAt` based on its configuration. Adaptive selection checks due reviews before new available skills, then checks prerequisite mastery. Delayed review is its own stronger evidence type; merely repeating a similar item immediately is not delayed review.
+Adaptive selection checks due reviews first, then unfinished blocking foundations, an active journey, and finally new concepts whose prerequisites are proficient or mastered. A proficient concept waits for its scheduled review while other ready foundations may continue.
+
+Delayed review uses a dedicated generated step and the persisted seed. A failed review retires that exercise before restarting the journey, so the next retained check cannot replay the failed instance. Exploration is allowed outside the recommendation, but a response cannot update mastery while prerequisite evidence is missing.
 
 ## Storage and privacy
 
-Guest progress schema version 3 stores step cursors, completed step IDs, evidence counts by type, representations, and strongest hint levels. Valid version-one and version-two data migrate conservatively; malformed or unknown data falls back to a fresh guest state. The latest 50 attempts are retained while exercise-instance state preserves anti-replay and XP-cap invariants.
+Guest progress schema version 4 stores step cursors, completed step IDs, evidence counts by type, representations, strongest hint levels, proficiency time, review due time, and retained-mastery time. Valid version-one through version-three data migrates conservatively; old “mastered” records become proficient so retention is not invented during migration. Malformed or unknown data falls back to a fresh guest state. The latest 50 attempts are retained while exercise-instance state preserves anti-replay and XP-cap invariants.
 
 Do not put personal data into guest progress. Cross-device persistence remains out of scope.

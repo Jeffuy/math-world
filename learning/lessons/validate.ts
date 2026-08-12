@@ -27,7 +27,8 @@ export function validateLessons(
     if (lesson.steps.length === 0) errors.push(`${lesson.id} has no steps`);
 
     const stepIds = new Set<string>();
-    for (const step of lesson.steps) {
+    const allSteps = [...lesson.steps, lesson.reviewStep];
+    for (const step of allSteps) {
       if (stepIds.has(step.id)) errors.push(`${lesson.id} repeats step ${step.id}`);
       stepIds.add(step.id);
 
@@ -63,6 +64,40 @@ export function validateLessons(
       }
       const { min, max } = step.assessment.difficulty.quantityRange;
       if (min < 0 || max < min) errors.push(`${step.id} has an invalid quantity range`);
+
+      if (
+        ["transfer", "delayed-review"].includes(step.assessment.evidenceType) &&
+        step.assessment.difficulty.transferDistance === "same-context"
+      ) {
+        errors.push(`${step.id} cannot claim transfer in the same context`);
+      }
+      if (
+        ["transfer", "delayed-review"].includes(step.assessment.evidenceType) &&
+        step.assessment.difficulty.visualSupport === "full"
+      ) {
+        errors.push(`${step.id} cannot claim transfer with full visual support`);
+      }
+      if (
+        step.assessment.difficulty.transferDistance === "new-context" &&
+        step.representation !== "story"
+      ) {
+        errors.push(`${step.id} needs a story representation for a new context`);
+      }
+    }
+
+    if (!lesson.reviewStep.assessment) {
+      errors.push(`${lesson.id} needs an assessed delayed review step`);
+    } else if (lesson.reviewStep.assessment.evidenceType !== "delayed-review") {
+      errors.push(`${lesson.reviewStep.id} must produce delayed-review evidence`);
+    }
+
+    const ordinaryRepresentations = new Set(
+      lesson.steps
+        .filter((step) => step.assessment?.evidenceType === "independent")
+        .map((step) => step.representation),
+    );
+    if (ordinaryRepresentations.has(lesson.reviewStep.representation)) {
+      errors.push(`${lesson.reviewStep.id} must vary the retained representation`);
     }
   }
 

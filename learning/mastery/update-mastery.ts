@@ -3,6 +3,7 @@ import type {
   EvidenceByType,
   HintLevel,
   MasteryEvidenceType,
+  MasteryStatus,
   Skill,
   SkillState,
 } from "@/learning/domain/types";
@@ -50,7 +51,9 @@ export function createInitialSkillState(skillId: string): SkillState {
     evidenceByType: createEmptyEvidenceByType(),
     status: "new",
     lastPracticedAt: null,
+    proficientAt: null,
     reviewDueAt: null,
+    masteredAt: null,
   };
 }
 
@@ -59,6 +62,48 @@ export function evidenceForAttempt(attempt: Attempt): number {
   return (
     CORRECT_EVIDENCE[attempt.evidenceType] *
     HINT_MULTIPLIER[attempt.strongestHintLevel]
+  );
+}
+
+export function masteryStatusAt(
+  state: SkillState,
+  now: Date,
+): MasteryStatus {
+  if (
+    state.status === "proficient" &&
+    state.reviewDueAt !== null &&
+    new Date(state.reviewDueAt) <= now
+  ) {
+    return "review-due";
+  }
+  return state.status;
+}
+
+export function isDelayedReviewDue(state: SkillState, now: Date): boolean {
+  return (
+    (state.status === "proficient" || state.status === "review-due") &&
+    state.reviewDueAt !== null &&
+    new Date(state.reviewDueAt) <= now
+  );
+}
+
+export function meetsProficiencyRequirements(
+  state: SkillState,
+  skill: Skill,
+): boolean {
+  const ordinarySuccessfulAttempts =
+    state.evidenceByType.guided.successfulAttempts +
+    state.evidenceByType.independent.successfulAttempts +
+    state.evidenceByType.transfer.successfulAttempts +
+    state.evidenceByType["misconception-recovery"].successfulAttempts;
+
+  return (
+    state.masteryScore >= skill.mastery.masteryThreshold &&
+    ordinarySuccessfulAttempts >= skill.mastery.minimumSuccessfulAttempts &&
+    state.evidenceByType.independent.successfulAttempts >=
+      skill.mastery.minimumIndependentSuccesses &&
+    state.evidenceByType.transfer.successfulAttempts >=
+      skill.mastery.minimumTransferSuccesses
   );
 }
 
@@ -82,26 +127,56 @@ export function updateMastery(
       totalAttempts: currentEvidence.totalAttempts + 1,
     },
   };
-  const isMastered =
-    masteryScore >= skill.mastery.masteryThreshold &&
-    successfulAttempts >= skill.mastery.minimumSuccessfulAttempts &&
-    evidenceByType.independent.successfulAttempts >=
-      skill.mastery.minimumIndependentSuccesses &&
-    evidenceByType.transfer.successfulAttempts >=
-      skill.mastery.minimumTransferSuccesses;
   const practicedAt = new Date(attempt.attemptedAt);
-  const reviewDue = new Date(practicedAt);
-  reviewDue.setUTCDate(reviewDue.getUTCDate() + skill.mastery.reviewIntervalDays);
-
-  return {
+  const candidate: SkillState = {
     ...current,
     masteryScore,
     successfulAttempts,
     totalAttempts: current.totalAttempts + 1,
     evidenceByType,
-    status: isMastered ? "mastered" : "learning",
     lastPracticedAt: practicedAt.toISOString(),
-    reviewDueAt: isMastered ? reviewDue.toISOString() : null,
+  };
+
+  if (current.status === "mastered") return candidate;
+
+  if (attempt.evidenceType === "delayed-review") {
+    if (
+      attempt.validation.isCorrect &&
+      isDelayedReviewDue(current, practicedAt) &&
+      meetsProficiencyRequirements(candidate, skill)
+    ) {
+      return {
+        ...candidate,
+        status: "mastered",
+        reviewDueAt: null,
+        masteredAt: practicedAt.toISOString(),
+      };
+    }
+
+    return {
+      ...candidate,
+      status: "learning",
+      reviewDueAt: null,
+      masteredAt: null,
+    };
+  }
+
+  if (!meetsProficiencyRequirements(candidate, skill)) {
+    return { ...candidate, status: "learning", reviewDueAt: null };
+  }
+
+  if (current.status === "proficient" || current.status === "review-due") {
+    return { ...candidate, status: current.status };
+  }
+
+  const reviewDue = new Date(practicedAt);
+  reviewDue.setUTCDate(reviewDue.getUTCDate() + skill.mastery.reviewIntervalDays);
+  return {
+    ...candidate,
+    status: "proficient",
+    proficientAt: practicedAt.toISOString(),
+    reviewDueAt: reviewDue.toISOString(),
+    masteredAt: null,
   };
 }
 
