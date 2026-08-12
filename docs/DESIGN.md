@@ -2,28 +2,36 @@
 
 ## Character
 
-Mathworld should feel warm, intelligent, and quietly playful — closer to a thoughtful activity book than a game lobby. The interface uses paper tones, deep green ink, coral for action and emphasis, mint for understanding, and yellow for curiosity. Typography is clear and editorial; serif italics add a human note without becoming the primary reading face.
+Mathworld should feel warm, intelligent, and quietly playful—closer to a thoughtful activity book than a game lobby. The interface uses paper tones, deep green ink, coral for action, mint for understanding, and yellow for curiosity. Core tokens live in `app/globals.css`.
 
-Core tokens live in `app/globals.css`. Prefer those CSS custom properties over isolated colour values.
+## Learning interaction rules
 
-## Interaction rules
+- Put one mathematical relationship or decision at the centre of a step.
+- Let learners act on a representation before asking for a symbol when that action carries the meaning.
+- Make invariants visible: when parts move, show the whole; when objects rearrange, preserve identity; when groups combine, reveal the resulting relationship.
+- Keep instructions short and distinguish the prompt from optional guidance.
+- Use large touch targets and one clear next action.
+- Offer hints one level at a time, beginning with visual attention before strategy or worked explanation.
+- Feedback names what happened and gives a concrete next action. It never shames a mistake.
+- Show mastery and XP as separate labelled systems. Completion language must not imply mastery.
+- Motion may reveal a new state or mathematical transformation; it must not be required to infer the mathematics.
 
-- Put one mathematical decision at the centre of a lesson screen.
-- Use large touch targets and a single clear primary action.
-- Motion may reveal a new quantity, show progress, or confirm state; it must not distract from counting or reading.
-- Respect `prefers-reduced-motion` in CSS and `useReducedMotion` in Motion components.
-- Feedback describes what happened and offers a next action. It does not shame mistakes.
-- Hints are visible support, not a hidden penalty.
-- Show mastery and XP as separate labelled elements.
+## Representations
 
-## Responsive behaviour
+Objects, structured dots, part-whole diagrams, stories, numerals, equations, and number lines are not interchangeable decoration. The lesson data declares the intended representation, and transitions between representations should have a stated learning purpose.
 
-The product is designed from narrow screens outward. On small screens, the lesson context stacks above the exercise, actions become full-width where useful, and decorative details disappear before mathematical content. Minimum interactive targets should remain near 44 CSS pixels.
-
-## Accessibility
-
-Use semantic headings, landmarks, buttons, lists, progressbar semantics, visible keyboard focus, useful text labels for quantity groups, and polite live feedback. Colour may reinforce state but must not be its only signal. English is the current product language.
+Object layouts should support counting paths and grouping without making the answer visually accidental. Colour can distinguish parts but cannot be the only way the distinction is communicated.
 
 ## Mascot
 
-Pip is currently a CSS placeholder with an accessible label. Treat it as a replaceable component: it can encourage or clarify, but it must never become required to interpret the mathematics.
+Pip is a replaceable CSS character and a pedagogical role. Pip may model a strategy, voice a plausible misconception, ask the learner to explain, or receive a correction. Pip must never provide information required to interpret the mathematics solely through decoration or animation.
+
+## Responsive behaviour
+
+Design from narrow screens outward. Lesson selection stacks, context moves above the activity, diagrams reflow without clipping, answer choices become full-width, and decorative content disappears before mathematical content. Interactive targets should remain at least about 44 CSS pixels.
+
+## Accessibility and motion
+
+Use semantic headings, landmarks, buttons, lists, progressbar semantics, visible keyboard focus, useful labels for quantity groups, pressed state for counted objects, and polite live feedback. Colour may reinforce state but must not be its only signal.
+
+CSS honours `prefers-reduced-motion`; Motion components use `useReducedMotion`. Reduced motion removes transitions without hiding changes of mathematical state. User-facing language is currently English.

@@ -1,21 +1,52 @@
 import type {
   Attempt,
+  EvidenceByType,
   ExerciseInstanceState,
+  HintLevel,
   LearnerProgress,
   LessonSessionState,
   Reward,
   SkillState,
   ValidationResult,
 } from "@/learning/domain/types";
+import { createEmptyEvidenceByType } from "@/learning/mastery/update-mastery";
 
 export const GUEST_PROGRESS_KEY = "mathworld.guest-progress";
 export const LEGACY_GUEST_PROGRESS_KEY = "mathworld.guest-progress.v1";
-export const CURRENT_PROGRESS_SCHEMA_VERSION = 2;
+export const CURRENT_PROGRESS_SCHEMA_VERSION = 3;
 
-type VersionOneProgress = Omit<
-  LearnerProgress,
-  "schemaVersion" | "lessonSessions"
-> & { schemaVersion: 1 };
+interface LegacyAttempt {
+  id: string;
+  exerciseId: string;
+  skillId: string;
+  answer: string;
+  validation: ValidationResult;
+  hintsUsed: number;
+  earnedXp: number;
+  attemptedAt: string;
+}
+
+type LegacySkillState = Omit<SkillState, "evidenceByType">;
+type LegacyLessonSession = Omit<
+  LessonSessionState,
+  "currentStepIndex" | "completedStepIds"
+>;
+
+interface LegacyProgressBase {
+  learnerId: string;
+  totalXp: number;
+  currentStreak: number;
+  skillStates: Record<string, LegacySkillState>;
+  attempts: LegacyAttempt[];
+  rewards: Reward[];
+  updatedAt: string;
+}
+
+type VersionOneProgress = LegacyProgressBase & { schemaVersion: 1 };
+type VersionTwoProgress = LegacyProgressBase & {
+  schemaVersion: 2;
+  lessonSessions: Record<string, LegacyLessonSession>;
+};
 
 export function createGuestProgress(now = new Date()): LearnerProgress {
   return {
@@ -61,48 +92,109 @@ export function normalizeGuestProgress(
   if (!isRecord(value)) return createGuestProgress(now);
 
   if (value.schemaVersion === CURRENT_PROGRESS_SCHEMA_VERSION) {
+    return isVersionThreeProgress(value) ? value : createGuestProgress(now);
+  }
+  if (value.schemaVersion === 2) {
     return isVersionTwoProgress(value)
-      ? value
+      ? migrateLegacyProgress(value, value.lessonSessions)
       : createGuestProgress(now);
   }
-
   if (value.schemaVersion === 1) {
     return isVersionOneProgress(value)
-      ? migrateVersionOne(value)
+      ? migrateLegacyProgress(value, {})
       : createGuestProgress(now);
   }
-
   return createGuestProgress(now);
 }
 
-function migrateVersionOne(progress: VersionOneProgress): LearnerProgress {
+function migrateLegacyProgress(
+  progress: VersionOneProgress | VersionTwoProgress,
+  lessonSessions: Record<string, LegacyLessonSession>,
+): LearnerProgress {
   return {
     ...progress,
     schemaVersion: CURRENT_PROGRESS_SCHEMA_VERSION,
-    lessonSessions: {},
+    attempts: progress.attempts.map(migrateLegacyAttempt),
+    skillStates: Object.fromEntries(
+      Object.entries(progress.skillStates).map(([skillId, state]) => [
+        skillId,
+        migrateLegacySkillState(state),
+      ]),
+    ),
+    lessonSessions: Object.fromEntries(
+      Object.entries(lessonSessions).map(([lessonId, session]) => [
+        lessonId,
+        {
+          ...session,
+          currentStepIndex: 0,
+          completedStepIds: [],
+        },
+      ]),
+    ),
   };
 }
 
-function isVersionTwoProgress(value: unknown): value is LearnerProgress {
+function migrateLegacyAttempt(attempt: LegacyAttempt): Attempt {
+  return {
+    ...attempt,
+    evidenceType: "independent",
+    representation: "objects",
+    strongestHintLevel: Math.min(4, attempt.hintsUsed) as 0 | HintLevel,
+  };
+}
+
+function migrateLegacySkillState(state: LegacySkillState): SkillState {
+  const evidenceByType = createEmptyEvidenceByType();
+  evidenceByType.independent = {
+    successfulAttempts: state.successfulAttempts,
+    totalAttempts: state.totalAttempts,
+  };
+  return { ...state, evidenceByType };
+}
+
+function isVersionThreeProgress(value: unknown): value is LearnerProgress {
   return (
     isRecord(value) &&
-    isProgressBase(value) &&
+    isCurrentProgressBase(value) &&
     isRecordOf(value.lessonSessions, isLessonSessionState)
   );
 }
 
-function isVersionOneProgress(value: unknown): value is VersionOneProgress {
-  return isRecord(value) && isProgressBase(value);
+function isVersionTwoProgress(value: unknown): value is VersionTwoProgress {
+  return (
+    isRecord(value) &&
+    isLegacyProgressBase(value) &&
+    isRecordOf(value.lessonSessions, isLegacyLessonSession)
+  );
 }
 
-function isProgressBase(value: Record<string, unknown>): boolean {
+function isVersionOneProgress(value: unknown): value is VersionOneProgress {
+  return isRecord(value) && isLegacyProgressBase(value);
+}
+
+function isCurrentProgressBase(value: Record<string, unknown>): boolean {
+  return (
+    isSharedProgressBase(value) &&
+    isRecordOf(value.skillStates, isSkillState) &&
+    Array.isArray(value.attempts) &&
+    value.attempts.every(isAttempt)
+  );
+}
+
+function isLegacyProgressBase(value: Record<string, unknown>): boolean {
+  return (
+    isSharedProgressBase(value) &&
+    isRecordOf(value.skillStates, isLegacySkillState) &&
+    Array.isArray(value.attempts) &&
+    value.attempts.every(isLegacyAttempt)
+  );
+}
+
+function isSharedProgressBase(value: Record<string, unknown>): boolean {
   return (
     typeof value.learnerId === "string" &&
     isNonNegativeNumber(value.totalXp) &&
     isNonNegativeInteger(value.currentStreak) &&
-    isRecordOf(value.skillStates, isSkillState) &&
-    Array.isArray(value.attempts) &&
-    value.attempts.every(isAttempt) &&
     Array.isArray(value.rewards) &&
     value.rewards.every(isReward) &&
     isIsoDate(value.updatedAt)
@@ -121,7 +213,7 @@ function isValidationResult(value: unknown): value is ValidationResult {
   );
 }
 
-function isAttempt(value: unknown): value is Attempt {
+function isLegacyAttempt(value: unknown): value is LegacyAttempt {
   return (
     isRecord(value) &&
     typeof value.id === "string" &&
@@ -136,7 +228,33 @@ function isAttempt(value: unknown): value is Attempt {
   );
 }
 
-function isSkillState(value: unknown): value is SkillState {
+function isAttempt(value: unknown): value is Attempt {
+  const current = value as Record<string, unknown>;
+  return (
+    isLegacyAttempt(value) &&
+    [
+      "guided",
+      "independent",
+      "transfer",
+      "misconception-recovery",
+      "delayed-review",
+    ].includes(String(current.evidenceType)) &&
+    [
+      "objects",
+      "structured-dots",
+      "numerals",
+      "part-whole",
+      "story",
+      "equation",
+      "number-line",
+    ].includes(String(current.representation)) &&
+    Number.isSafeInteger(current.strongestHintLevel) &&
+    Number(current.strongestHintLevel) >= 0 &&
+    Number(current.strongestHintLevel) <= 4
+  );
+}
+
+function isLegacySkillState(value: unknown): value is LegacySkillState {
   return (
     isRecord(value) &&
     typeof value.skillId === "string" &&
@@ -144,12 +262,35 @@ function isSkillState(value: unknown): value is SkillState {
     value.masteryScore <= 1 &&
     isNonNegativeInteger(value.successfulAttempts) &&
     isNonNegativeInteger(value.totalAttempts) &&
-    ["new", "learning", "mastered", "review-due"].includes(
-      String(value.status),
-    ) &&
+    ["new", "learning", "mastered", "review-due"].includes(String(value.status)) &&
     isNullableIsoDate(value.lastPracticedAt) &&
     isNullableIsoDate(value.reviewDueAt)
   );
+}
+
+function isSkillState(value: unknown): value is SkillState {
+  return (
+    isLegacySkillState(value) &&
+    isEvidenceByType((value as Record<string, unknown>).evidenceByType)
+  );
+}
+
+function isEvidenceByType(value: unknown): value is EvidenceByType {
+  if (!isRecord(value)) return false;
+  return [
+    "guided",
+    "independent",
+    "transfer",
+    "misconception-recovery",
+    "delayed-review",
+  ].every((key) => {
+    const count = value[key];
+    return (
+      isRecord(count) &&
+      isNonNegativeInteger(count.successfulAttempts) &&
+      isNonNegativeInteger(count.totalAttempts)
+    );
+  });
 }
 
 function isExerciseInstanceState(value: unknown): value is ExerciseInstanceState {
@@ -165,7 +306,7 @@ function isExerciseInstanceState(value: unknown): value is ExerciseInstanceState
   );
 }
 
-function isLessonSessionState(value: unknown): value is LessonSessionState {
+function isLegacyLessonSession(value: unknown): value is LegacyLessonSession {
   return (
     isRecord(value) &&
     typeof value.lessonId === "string" &&
@@ -174,13 +315,21 @@ function isLessonSessionState(value: unknown): value is LessonSessionState {
   );
 }
 
+function isLessonSessionState(value: unknown): value is LessonSessionState {
+  const current = value as Record<string, unknown>;
+  return (
+    isLegacyLessonSession(value) &&
+    isNonNegativeInteger(current.currentStepIndex) &&
+    Array.isArray(current.completedStepIds) &&
+    current.completedStepIds.every((stepId: unknown) => typeof stepId === "string")
+  );
+}
+
 function isReward(value: unknown): value is Reward {
   return (
     isRecord(value) &&
     typeof value.id === "string" &&
-    ["xp-milestone", "skill-mastered", "review-complete"].includes(
-      String(value.kind),
-    ) &&
+    ["xp-milestone", "skill-mastered", "review-complete"].includes(String(value.kind)) &&
     typeof value.title === "string" &&
     isIsoDate(value.earnedAt)
   );

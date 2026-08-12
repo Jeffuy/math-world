@@ -2,16 +2,17 @@ import type {
   Attempt,
   ExerciseInstanceState,
   GeneratedExercise,
+  HintLevel,
   LearnerProgress,
   LessonSessionState,
+  MasteryEvidenceType,
+  RepresentationKind,
   Skill,
   ValidationResult,
 } from "@/learning/domain/types";
 import { createInitialSkillState, updateMastery } from "@/learning/mastery/update-mastery";
 import { rewardForXpMilestone, xpForExerciseAttempt } from "@/learning/progress/rewards";
 
-export const QUANTITY_LESSON_ID = "lesson-quantity-spark";
-export const INITIAL_QUANTITY_SEED = 2026;
 export const EXERCISE_SEED_STEP = 97;
 
 export interface ApplyExerciseAttemptInput {
@@ -22,7 +23,10 @@ export interface ApplyExerciseAttemptInput {
   skill: Skill;
   answer: string;
   validation: ValidationResult;
+  evidenceType: MasteryEvidenceType;
+  representation: RepresentationKind;
   hintsUsed: number;
+  strongestHintLevel: 0 | HintLevel;
   attemptId: string;
   attemptedAt: string;
 }
@@ -41,7 +45,13 @@ export function createLessonSession(
   lessonId: string,
   initialSeed: number,
 ): LessonSessionState {
-  return { lessonId, currentSeed: initialSeed, exerciseStates: {} };
+  return {
+    lessonId,
+    currentSeed: initialSeed,
+    currentStepIndex: 0,
+    completedStepIds: [],
+    exerciseStates: {},
+  };
 }
 
 export function getLessonSession(
@@ -102,7 +112,10 @@ export function applyExerciseAttempt(
     skillId: input.exercise.skillId,
     answer: input.answer,
     validation: input.validation,
+    evidenceType: input.evidenceType,
+    representation: input.representation,
     hintsUsed: input.hintsUsed,
+    strongestHintLevel: input.strongestHintLevel,
     earnedXp,
     attemptedAt: input.attemptedAt,
   };
@@ -200,6 +213,57 @@ export function advanceCompletedExercise(
           ...session.exerciseStates,
           [exerciseState.exerciseId]: exerciseState,
         },
+      },
+    },
+  };
+}
+
+export function completeLessonStep(
+  progress: LearnerProgress,
+  lessonId: string,
+  initialSeed: number,
+  stepId: string,
+  nextStepIndex: number,
+  exerciseId?: string,
+): LearnerProgress {
+  const session = getLessonSession(progress, lessonId, initialSeed);
+  if (session.completedStepIds.includes(stepId)) return progress;
+
+  if (exerciseId) {
+    const exerciseState = getExerciseInstanceState(progress, session, exerciseId);
+    if (!exerciseState.completed) return progress;
+  }
+
+  return {
+    ...progress,
+    lessonSessions: {
+      ...progress.lessonSessions,
+      [lessonId]: {
+        ...session,
+        currentSeed: exerciseId
+          ? nextExerciseSeed(session.currentSeed)
+          : session.currentSeed,
+        currentStepIndex: nextStepIndex,
+        completedStepIds: [...session.completedStepIds, stepId],
+      },
+    },
+  };
+}
+
+export function restartLessonJourney(
+  progress: LearnerProgress,
+  lessonId: string,
+  initialSeed: number,
+): LearnerProgress {
+  const session = getLessonSession(progress, lessonId, initialSeed);
+  return {
+    ...progress,
+    lessonSessions: {
+      ...progress.lessonSessions,
+      [lessonId]: {
+        ...session,
+        currentStepIndex: 0,
+        completedStepIds: [],
       },
     },
   };

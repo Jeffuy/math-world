@@ -15,12 +15,26 @@ export function validateCurriculum(skills: Skill[]): CurriculumValidation {
   }
 
   for (const skill of skills) {
+    if (skill.mathematicalIdea.trim() === "") {
+      errors.push(`${skill.id} needs a mathematical idea`);
+    }
+    if (skill.representations.length === 0) {
+      errors.push(`${skill.id} needs at least one representation`);
+    }
+    const prerequisiteIds = new Set<string>();
     for (const prerequisite of skill.prerequisites) {
+      if (prerequisiteIds.has(prerequisite.skillId)) {
+        errors.push(`${skill.id} repeats prerequisite ${prerequisite.skillId}`);
+      }
+      prerequisiteIds.add(prerequisite.skillId);
       if (!ids.has(prerequisite.skillId)) {
         errors.push(`${skill.id} references missing prerequisite ${prerequisite.skillId}`);
       }
       if (prerequisite.skillId === skill.id) {
         errors.push(`${skill.id} cannot require itself`);
+      }
+      if (prerequisite.requiredMastery <= 0 || prerequisite.requiredMastery > 1) {
+        errors.push(`${skill.id} has an invalid mastery requirement`);
       }
     }
   }

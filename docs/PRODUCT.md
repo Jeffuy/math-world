@@ -2,35 +2,44 @@
 
 ## Purpose
 
-Mathworld is a fast, interactive mathematics learning product intended to grow from absolute beginner topics to advanced university mathematics. The current repository is only the foundation: it proves the learning model, technical boundaries, and guest experience with a deliberately tiny curriculum.
+Mathworld is a guest-first, mastery-based mathematics learning product intended to grow from early number sense to advanced mathematics. Its promise is: **make every idea click**.
 
-The promise is: **make every idea click**. Playfulness should lower anxiety and invite experimentation, but it must never obscure whether a learner understands the mathematics.
+Playfulness should lower anxiety and invite experimentation. It must never replace teaching, conceal whether a learner understands, or reward completion as if it were mastery.
 
 ## Durable principles
 
-1. Learning is mastery-based, not completion-based.
-2. Skills form a prerequisite graph, not a flat course list.
-3. XP measures effort; mastery measures demonstrated understanding.
-4. A single correct answer can never master a skill.
-5. Hints weaken mastery evidence without reducing effort credit.
-6. Mastered material returns through spaced review.
-7. Validation can identify misconceptions so remediation can become specific later.
-8. Mathematical ideas should be visual and interactive where that helps understanding.
-9. The experience is mobile-first and reduced-motion aware.
-10. Visitors can experience mathematics before creating an account.
-11. The MVP is local-first, guest-first, and has no authentication.
-12. The MVP has no runtime LLM or remote learner service.
-13. Curriculum and exercises are data-driven and extensible.
-14. Exercise generation is deterministic for a given seed.
-15. Mathematical validation is separate from presentation.
-16. Motion communicates state or mathematical meaning.
+1. A lesson is a teaching sequence, not a decorated question screen.
+2. Learners should see, touch, discover, practise with support, practise independently, explain or predict, transfer, review, and eventually master an idea.
+3. Learning is mastery-based, not completion-based.
+4. Skills form a prerequisite graph of mathematical ideas, not a flat list of arbitrary number ranges.
+5. Representations are part of the mathematics. Lessons should connect objects, structured dots, part-whole diagrams, stories, numerals, equations, and number lines deliberately.
+6. A skill describes a concept. Generator difficulty describes quantity range, visual support, reasoning steps, transfer distance, and symbolic load separately.
+7. XP measures effort; mastery measures evidence.
+8. Guided, independent, transfer, misconception-recovery, and delayed-review responses are different kinds of evidence.
+9. Hints are progressive instructional support. Stronger hints reduce independence evidence but never effort credit.
+10. Mistakes should trigger a diagnosis and targeted next action when the misconception is known.
+11. A mascot may model, misunderstand, ask for explanation, or receive correction; it must serve learning rather than decoration.
+12. Mathematical generation is deterministic by seed and validation is presentation-agnostic.
+13. The experience is mobile-first, keyboard-operable, and reduced-motion aware.
+14. Visitors can experience mathematics before creating an account.
+15. The current product is local-first and has no authentication, backend learner service, runtime AI, database, or deployment configuration.
 
-## MVP scope
+## Current foundation
 
-The MVP includes a public landing route, one working quantity-recognition lesson at `/learn`, a five-skill seed graph, local guest progress, a placeholder mascot, and separate mastery and XP readouts.
+The current foundation includes:
 
-The MVP does not include user accounts, cross-device sync, payments, a teacher dashboard, content authoring UI, a large curriculum, runtime AI, symbolic engines, rich equation input, three-dimensional visuals, production analytics, or deployment infrastructure. Those require separate product decisions.
+- a 23-concept prerequisite graph spanning quantity, numerals, part-whole reasoning, early operations, and place-value foundations;
+- three polished exemplar journeys at `/learn`: cardinality, composing/decomposing quantities, and addition as combining;
+- reusable object, rearrangement, touch-count, part-whole, group-combining, choice, reflection, and teach-the-mascot interactions;
+- data-defined lesson phases, representations, difficulty, evidence, progressive hints, and misconception targets;
+- deterministic assessed exercises, device-local progress, and separate effort and mastery systems.
+
+The concept map is broader than the released lesson library on purpose. It establishes prerequisite structure without pretending that the unreleased concepts already have teaching content.
+
+## Explicit non-goals
+
+The current product does not include accounts, cross-device sync, payments, a teacher dashboard, a content-authoring UI, runtime AI, symbolic algebra, rich equation input, three-dimensional visuals, production analytics, a database, or deployment infrastructure. Each requires a separate product decision.
 
 ## Success signals
 
-Near-term success is architectural and qualitative: a learner can begin immediately, understand what to do, receive accurate feedback, and see that effort differs from understanding. Do not optimise the product around streaks, notifications, time-on-site, or lesson completion at the expense of durable learning.
+Near-term success is architectural and qualitative: a learner can act on a mathematical representation, discover an invariant, receive specific feedback, explain a misconception, transfer the idea, and see that effort differs from understanding. Do not optimise streaks, time-on-site, or lesson completion at the expense of durable learning.

@@ -44,8 +44,9 @@ test("the guest learning route renders without external infrastructure", async (
   const response = await fetch(`${baseUrl}/learn`);
   const html = await response.text();
   assert.equal(response.status, 200);
-  assert.match(html, /Recognise quantities/);
-  assert.match(html, /How many sparks do you see/);
+  assert.match(html, /How many stays how many/);
+  assert.match(html, /See the whole group/);
+  assert.match(html, /Three ideas, taught from objects to transfer/);
   assert.match(html, /Progress stays on this device/);
   assert.doesNotMatch(html, /sign in|create account|password/i);
 });

@@ -1,45 +1,79 @@
 # Learning model
 
+## Teaching sequence
+
+A `Lesson` owns an ordered sequence of meaningful `LessonStep` records. A strong sequence moves through these phases as the idea requires:
+
+```text
+see → touch → discover → guided → independent → explain → transfer → review → master
+```
+
+The phase names express learning intent, not mandatory screen templates. A step also declares its representation, interaction, guidance, hint ladder, misconception targets, and optional assessment. React renders these definitions; it does not invent skill-specific teaching or correctness rules.
+
+The three seed journeys use the full arc through review. “Master” is not a completion screen: it is a later state earned from varied evidence and delayed review.
+
 ## Evidence, not completion
 
-Every answer produces independent effort and mastery outcomes:
+Correct responses add provisional mastery evidence according to context:
 
-- **Effort XP** is capped at 10 per generated exercise instance. A first-answer success earns 10 XP. The first incorrect answer earns 5 XP, and a later correct answer can earn only the remaining 5 XP. Further incorrect retries earn no XP.
-- **Mastery evidence** changes the skill score. A correct answer without a hint contributes `0.22`, a correct answer after a hint contributes `0.12`, and an incorrect answer contributes `-0.05`, clamped to `0…1`.
+| Evidence type | Base contribution |
+| --- | ---: |
+| Guided | `0.10` |
+| Independent | `0.20` |
+| Transfer | `0.28` |
+| Misconception recovery | `0.16` |
+| Delayed review | `0.30` |
 
-XP and mastery are deliberately separate. An answer can produce mastery evidence even when the exercise has no XP remaining. A skill is mastered only when both its configured threshold and minimum successful-attempt count are met. The seed configuration requires a score of at least `0.8` and four successful attempts, so one answer can never cause mastery.
+Incorrect responses subtract a small context-sensitive amount between `0.02` and `0.06`. A correct response is multiplied by the strongest hint used: no hint `1.00`, level 1 `0.85`, level 2 `0.65`, level 3 `0.45`, and level 4 `0.25`.
 
-These values are an explicit MVP heuristic, not a researched psychometric model. Change them only with tests and a documented learning rationale.
+A skill is mastered only when all configured gates are met. The seed configuration requires a score of at least `0.8`, four successful attempts, two independent successes, and one transfer success. Guided repetition alone can therefore never establish mastery.
 
-## Exercise identity and session cursor
+These values are an explicit, transparent foundation heuristic rather than a researched psychometric model. Change them only with tests and a documented learning rationale.
 
-Generated exercises are deterministic by seed. Guest progress stores a per-lesson cursor and exercise-instance records containing attempts, awarded XP, and completion state.
+## Effort XP
 
-- Refreshing an unfinished exercise preserves the same seed.
-- Advancing a completed exercise persists the next seed before it is shown.
-- A completed exercise ID cannot provide additional XP or mastery evidence if replayed.
-- Legacy attempts are consulted when a stored version predates exercise-instance records, preventing an already completed deterministic exercise from becoming fresh evidence.
+Effort XP is independent from mastery and capped at 10 per generated exercise instance. A first-answer success earns 10 XP. A first incorrect response earns 5 XP, and a later correct response can earn only the remaining 5 XP. Further incorrect retries earn no XP.
 
-## Hints and mistakes
+A response may still produce mastery evidence when no XP remains. Replaying a completed deterministic exercise produces neither new XP nor new mastery evidence.
 
-Hints are instructional support, not failure. They do not change the XP budget, but they make a correct answer weaker evidence of independent understanding. Wrong-answer validation may return a `misconceptionId`; the MVP records `quantity-one-to-one-correspondence` for an incorrect quantity answer. Later content can map these identifiers to targeted explanations and follow-up exercises.
+## Difficulty and representation
 
-## Review
+Skill records do not contain a scalar difficulty. Difficulty belongs to each assessment generator and is multidimensional:
 
-When a skill becomes mastered, its state receives a `reviewDueAt` value based on the skill configuration. Adaptive selection checks due reviews before new available skills. The seed interval is three days. Future work should replace the fixed interval with an evidence-informed schedule while retaining deterministic, testable selection.
+- quantity range;
+- visual support (`full`, `partial`, or `none`);
+- required reasoning steps;
+- transfer distance;
+- symbolic load.
 
-## Attempts, storage, and privacy
+This keeps “cardinality” as a stable mathematical idea while allowing many concrete, representational, symbolic, guided, independent, and transfer instances.
 
-Guest progress is schema-versioned and stored only in the learner’s browser. Runtime validation checks the parsed structure before it is trusted. Valid version-one progress migrates to the current schema; malformed or unknown data falls back to a fresh guest state. The latest 50 attempts are retained, while exercise-instance state preserves the anti-replay and XP-cap invariants.
+Representations are recorded on both lesson steps and attempts. A change of surface is not automatically transfer: the author must mark the evidence context deliberately.
 
-Do not put personal data into guest progress. Cross-device persistence is out of scope until account and privacy decisions are made.
+## Hints and misconceptions
 
-## Session selection
+Hints form an ordered ladder that begins with a visual or attention cue, then moves toward a strategy and finally a worked step when needed. The learner reveals one level at a time. The strongest revealed level is stored with the attempt.
 
-The skill selector follows this order:
+Validation may return a `misconceptionId`. The misconception catalogue translates that diagnosis into a focused explanation and a concrete remediation action. Current exemplars address one-to-one counting, mistaking spread for quantity, changing parts versus changing the whole, and counting only one addend.
 
-1. available skills with a due review;
-2. the first available, unmastered skill whose prerequisites meet their required mastery;
-3. no selection when neither exists.
+Pip can state one of these misconceptions so the learner must diagnose and teach it. This is recorded as misconception-recovery evidence rather than ordinary independent practice.
 
-Presentation may explain the choice, but it must not reimplement this logic.
+## Determinism and session cursor
+
+Each assessed lesson step uses a registered versioned generator and a persisted per-lesson seed.
+
+- Refreshing preserves the current lesson step and deterministic exercise.
+- Completing an assessed step records its ID, advances the seed, and persists the next step before it is shown.
+- Non-assessed discoveries advance the step without consuming a generator seed.
+- A completed exercise ID cannot provide additional XP or mastery evidence.
+- Restarting a journey keeps accumulated evidence but begins the teaching sequence again with new generated examples.
+
+## Review and selection
+
+When a skill becomes mastered, it receives a `reviewDueAt` based on its configuration. Adaptive selection checks due reviews before new available skills, then checks prerequisite mastery. Delayed review is its own stronger evidence type; merely repeating a similar item immediately is not delayed review.
+
+## Storage and privacy
+
+Guest progress schema version 3 stores step cursors, completed step IDs, evidence counts by type, representations, and strongest hint levels. Valid version-one and version-two data migrate conservatively; malformed or unknown data falls back to a fresh guest state. The latest 50 attempts are retained while exercise-instance state preserves anti-replay and XP-cap invariants.
+
+Do not put personal data into guest progress. Cross-device persistence remains out of scope.

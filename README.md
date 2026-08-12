@@ -1,6 +1,6 @@
 # Mathworld
 
-Mathworld is a local-first, guest-first mathematics learning foundation. It includes a polished landing page, one interactive quantity-recognition lesson, deterministic exercises, an explicit prerequisite graph, device-local progress, and separate effort and mastery systems.
+Mathworld is a local-first, guest-first mathematics learning foundation. It includes a polished landing page, three interactive concept journeys, deterministic exercises, a 23-concept prerequisite graph, device-local progress, progressive remediation, and separate effort and mastery systems.
 
 No cloud account, API key, authentication service, database, hosting provider, or deployment setup is required.
 

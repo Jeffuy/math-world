@@ -16,7 +16,7 @@ export function MasteryMeter({ score }: { score: number }) {
       >
         <span style={{ width: `${percentage}%` }} />
       </div>
-      <p>Built from repeated, independent answers</p>
+      <p>Built from independent, transfer, recovery, and later review evidence</p>
     </div>
   );
 }

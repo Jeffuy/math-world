@@ -2,7 +2,7 @@
 
 ## Required checks
 
-Run these before completing a change:
+Run before completing a change:
 
 ```text
 npm run typecheck
@@ -11,23 +11,42 @@ npm run test
 npm run build
 ```
 
-`npm run test` runs domain and foundation tests, creates a normal Next.js production build, then starts that build on localhost and verifies `/` and `/learn`. Fix failures rather than merely reporting them. Keep `package-lock.json` aligned with `package.json`.
+`npm run test` runs domain and foundation tests, creates a normal Next.js production build, starts it locally, and verifies `/` and `/learn`. Fix failures rather than merely reporting them. Keep `package-lock.json` aligned with `package.json`.
 
 ## Test layers
 
-- **Domain tests** cover curriculum validity, deterministic generation, mastery evidence, exercise cursor persistence, duplicate-completion protection, bounded XP, retry behaviour, adaptive selection, and storage validation/migration.
-- **Foundation tests** assert standard Next.js 16 scripts and dependencies and the absence of Sites, Vinext, Vite, Wrangler, Cloudflare Worker, and OpenAI hosting configuration.
-- **Local route tests** start the built application with `next start` on `127.0.0.1`, request both public routes, and assert meaningful English HTML with no authentication gate.
-- **Manual browser checks** should cover the critical lesson flow when UI behaviour changes: load guest progress, use a hint, answer incorrectly, answer correctly, continue, refresh, and verify that the new exercise position survives.
+- **Curriculum tests** cover graph validity, branching, concept metadata, and prerequisite thresholds.
+- **Lesson tests** validate step sequences, hint ladders, generator references, misconception references, and exemplar phase coverage.
+- **Exercise tests** cover deterministic generation, generator-owned difficulty, answer normalisation, and misconception diagnosis.
+- **Mastery tests** distinguish guided, independent, transfer, recovery, delayed-review, and hint-strength evidence. Guided repetition must not master a skill.
+- **Session tests** cover bounded XP, retry behaviour, persisted step and seed cursors, completed-step tracking, and duplicate-completion protection.
+- **Storage tests** cover schema-version-three round trips, version-one and version-two migration, and malformed fallback.
+- **Foundation tests** assert standard Next.js scripts and the absence of Sites, Vinext, Vite, Wrangler, Cloudflare Worker, and OpenAI hosting configuration.
+- **Route tests** start the built application with `next start`, request both public routes, and assert meaningful English HTML with no authentication gate.
+
+## Manual browser checks
+
+When learning UI changes, verify the following in a local browser:
+
+1. use a non-assessed discovery and continue;
+2. reveal at least two progressive hints;
+3. answer incorrectly and confirm targeted remediation;
+4. retry correctly and confirm effort and evidence remain distinct;
+5. refresh before continuing and verify the completed exercise remains complete;
+6. continue, refresh, and verify the next lesson step and deterministic seed survive;
+7. switch among all three exemplar journeys;
+8. complete interactions with keyboard only;
+9. inspect a narrow mobile viewport for clipping and target size;
+10. enable reduced motion and confirm every state change remains understandable.
 
 ## Performance guardrails
 
-Keep the landing page server-rendered. Do not import the lesson player, Motion, all curriculum content, or persistence code into the first route. Avoid remote font requests and unneeded images. Prefer data and CSS over one-off client code.
+Keep the landing page server-rendered. Do not import the lesson player, Motion, curriculum library, or persistence code into the first route. `/learn` may load only the released exemplar lesson data, not future course content. Prefer data and CSS over one-off client pages.
 
 ## Local runtime checks
 
-`npm run dev` must start the development app at `http://localhost:3000` without external services. After `npm run build`, `npm run start` must serve the production build locally. Deployment is not part of routine validation and must never happen automatically.
+`npm run dev` must start at `http://localhost:3000` without external services. After `npm run build`, `npm run start` must serve the production build locally. Deployment is not part of routine validation and must never happen automatically.
 
 ## Definition of done
 
-A change is complete when domain boundaries remain intact, accessibility and reduced motion are preserved, documentation reflects durable new decisions, the local app runs, and all required checks pass.
+A change is complete when teaching rules remain in data/domain modules, mathematical validation stays outside React, the learning path works with touch and keyboard, mobile and reduced-motion behaviour remain clear, documentation reflects durable decisions, and all required local checks pass.
