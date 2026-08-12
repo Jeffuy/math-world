@@ -16,8 +16,8 @@ npm run build
 ## Test layers
 
 - **Curriculum tests** cover graph validity, branching, concept metadata, and prerequisite thresholds.
-- **Lesson tests** validate step sequences, hint ladders, generator references, misconception references, phase coverage, and separate varied review steps.
-- **Exercise tests** cover deterministic generation, generator-owned difficulty, presentation fidelity, transfer eligibility, answer normalisation, and misconception diagnosis.
+- **Lesson tests** validate teaching purposes, explanation/worked-example data, hint ladders, generator-response compatibility, direct-evidence gates, consolidation, and separate varied review steps.
+- **Exercise tests** cover all five response modes, deterministic generation, numeric normalisation, interaction-history validation, sequence construction, part-whole relationships, presentation fidelity, transfer eligibility, and misconception diagnosis.
 - **Mastery tests** distinguish guided, independent, transfer, recovery, delayed-review, and hint-strength evidence. Immediate work may establish proficiency but never retained mastery.
 - **Session tests** cover prerequisite blocking, bounded XP, retry behaviour, fresh delayed review, persisted step and seed cursors, completed-step tracking, and duplicate-completion protection.
 - **Storage tests** cover schema-version-four round trips, conservative legacy migration, and malformed fallback.
@@ -34,10 +34,12 @@ When learning UI changes, verify the following in a local browser:
 4. retry correctly and confirm effort and evidence remain distinct;
 5. refresh before continuing and verify the completed exercise remains complete;
 6. continue, refresh, and verify the next lesson step and deterministic seed survive;
-7. confirm the guided recommendation is primary, then explore among all six journeys from the secondary library;
-8. complete interactions with keyboard only;
-9. inspect a narrow mobile viewport for clipping and target size;
-10. enable reduced motion and confirm every state change remains understandable.
+7. finish a teaching journey and confirm the next activity is focused consolidation rather than the first teaching step;
+8. test choice, numeric input, touch sequence, ordered sequence, and part-whole build;
+9. confirm the guided recommendation is primary, then explore among all six journeys from the secondary library;
+10. complete numeric submission, sequence movement, and part movement with keyboard only;
+11. inspect a narrow mobile viewport for clipping and target size;
+12. enable reduced motion and confirm every state change remains understandable.
 
 ## Performance guardrails
 

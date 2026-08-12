@@ -4,45 +4,43 @@ import Link from "next/link";
 import { useState } from "react";
 import { Mascot } from "@/components/mascot/mascot";
 
-type Prediction = "same" | "more";
-
 export function QuantityDiscovery() {
-  const [spread, setSpread] = useState(false);
-  const [prediction, setPrediction] = useState<Prediction | null>(null);
+  const [revealed, setRevealed] = useState(false);
 
   return (
-    <div className="hero-playground hero-discovery" aria-label="A tiny quantity discovery">
+    <div className="hero-playground hero-discovery" aria-label="A tiny subitising discovery">
       <div className="playground-topline">
         <span>Try one idea</span>
         <span className="lesson-step">No score</span>
       </div>
       <p className="playground-question">
-        {spread ? "The sparks moved apart. Are there still five?" : "Notice this group of five sparks."}
+        {revealed
+          ? "Two familiar pairs make one whole of four."
+          : "Can you notice this small amount as a whole?"}
       </p>
       <div
-        aria-label={`Five sparks arranged ${spread ? "far apart" : "close together"}`}
-        className={`spark-cluster ${spread ? "spark-cluster-spread" : ""}`}
+        aria-label="Four sparks arranged as two visible pairs"
+        className={`spark-cluster spark-cluster-subitize ${revealed ? "spark-cluster-parts" : ""}`}
       >
-        <i /><i /><i /><i /><i />
+        <i /><i /><i /><i />
       </div>
 
-      {!spread ? (
-        <button className="button button-primary hero-discovery-action" onClick={() => setSpread(true)} type="button">
-          Move them apart <span aria-hidden="true">→</span>
+      {!revealed ? (
+        <button
+          className="button button-primary hero-discovery-action"
+          onClick={() => setRevealed(true)}
+          type="button"
+        >
+          Reveal the pattern <span aria-hidden="true">→</span>
         </button>
-      ) : prediction === null ? (
-        <div className="hero-discovery-choices" aria-label="Choose what you predict">
-          <button onClick={() => setPrediction("same")} type="button">Still five</button>
-          <button onClick={() => setPrediction("more")} type="button">More than five</button>
-        </div>
       ) : (
         <div className="playground-footer hero-discovery-result" aria-live="polite">
           <Mascot size="small" />
           <p>
-            <strong>{prediction === "same" ? "Yes—the quantity stayed five." : "It can look like more, but it stayed five."}</strong><br />
-            Moving a collection changes its shape, not how many it has.
+            <strong>You can see four as two and two.</strong><br />
+            Small structures can reveal a whole without counting every object one by one.
           </p>
-          <Link className="text-link" href="/learn">Continue this idea →</Link>
+          <Link className="text-link" href="/learn">Continue learning →</Link>
         </div>
       )}
     </div>

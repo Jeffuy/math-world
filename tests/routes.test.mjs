@@ -36,7 +36,7 @@ test("the landing route renders through the local Next.js server", async () => {
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
   assert.match(html, /Build ideas that/);
-  assert.match(html, /Move them apart/);
+  assert.match(html, /Reveal the pattern/);
   assert.doesNotMatch(html, /codex-preview|signin-with-chatgpt/i);
 });
 

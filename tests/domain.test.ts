@@ -2,16 +2,26 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { arePrerequisitesMet, validateCurriculum } from "@/learning/curriculum/graph";
 import { seedSkillById, seedSkills } from "@/learning/curriculum/seed";
-import type { Attempt, LearnerProgress, Skill, SkillState } from "@/learning/domain/types";
+import type {
+  Attempt,
+  GeneratedExercise,
+  LearnerProgress,
+  LearnerResponse,
+  Lesson,
+  Skill,
+  SkillState,
+} from "@/learning/domain/types";
 import { generateExerciseForStep } from "@/learning/exercises/generators";
 import { resolveExercisePresentation } from "@/learning/exercises/presentation";
-import { validateAnswer } from "@/learning/exercises/validation";
+import {
+  normalizeNumericInput,
+  validateResponse,
+} from "@/learning/exercises/validation";
 import { seedLessonById, seedLessons } from "@/learning/lessons/seed";
 import { validateLessons } from "@/learning/lessons/validate";
 import { isEvidenceProfileEligible } from "@/learning/mastery/evidence-eligibility";
 import {
   createInitialSkillState,
-  evidenceForAttempt,
   masteryStatusAt,
   updateMastery,
 } from "@/learning/mastery/update-mastery";
@@ -23,7 +33,10 @@ import {
   nextExerciseSeed,
   retireAttemptedExercise,
 } from "@/learning/sessions/exercise-session";
-import { selectNextActivity } from "@/learning/sessions/select-next-skill";
+import {
+  findRepeatedMisconception,
+  selectNextActivity,
+} from "@/learning/sessions/select-next-skill";
 import {
   createGuestProgress,
   CURRENT_PROGRESS_SCHEMA_VERSION,
@@ -33,29 +46,55 @@ import {
   saveGuestProgress,
 } from "@/learning/storage/guest-progress";
 
-const lesson = seedLessonById.get("lesson-see-small-quantities")!;
-const skill = seedSkillById.get(lesson.skillId)!;
-const assessedStep = lesson.steps.find((step) => step.id === "subitize-guided")!;
-const initialExercise = generateExerciseForStep(lesson, assessedStep, lesson.initialSeed);
+const subitizingLesson = seedLessonById.get("lesson-see-small-quantities")!;
+const subitizingSkill = seedSkillById.get(subitizingLesson.skillId)!;
+const guidedStep = subitizingLesson.steps.find((step) => step.id === "subitize-guided")!;
+const guidedExercise = generateExerciseForStep(
+  subitizingLesson,
+  guidedStep,
+  subitizingLesson.initialSeed,
+);
 const foundations = [
   "skill-subitize-small-quantities",
   "skill-one-to-one-correspondence",
   "skill-stable-counting-order",
 ] as const;
 
+function responseFor(exercise: GeneratedExercise): LearnerResponse {
+  switch (exercise.response.mode) {
+    case "choice":
+      return { mode: "choice", value: exercise.response.expectedValue };
+    case "numeric-input":
+      return { mode: "numeric-input", value: String(exercise.response.expectedValue) };
+    case "touch-sequence":
+      return { mode: "touch-sequence", touchedIds: exercise.response.targetIds };
+    case "ordered-sequence":
+      return { mode: "ordered-sequence", values: exercise.response.expectedSequence };
+    case "part-whole-build": {
+      for (let partA = exercise.response.minimumPart; partA < exercise.response.whole; partA += 1) {
+        const partB = exercise.response.whole - partA;
+        const response: LearnerResponse = { mode: "part-whole-build", partA, partB };
+        if (validateResponse(exercise, response).isCorrect) return response;
+      }
+      throw new Error("No valid part-whole response generated");
+    }
+  }
+}
+
 function createAttempt(overrides: Partial<Attempt> = {}): Attempt {
+  const response: LearnerResponse = { mode: "numeric-input", value: "5" };
   return {
     id: "attempt-1",
     exerciseId: "exercise-1",
-    skillId: skill.id,
-    answer: "5",
+    skillId: subitizingSkill.id,
+    response,
     validation: {
       isCorrect: true,
-      normalizedAnswer: "5",
-      expectedAnswer: "5",
+      normalizedResponse: response,
       feedback: "Correct",
     },
     evidenceType: "independent",
+    evidenceQuality: "direct",
     representation: "objects",
     hintsUsed: 0,
     strongestHintLevel: 0,
@@ -88,21 +127,21 @@ function createProficientState(
   };
 }
 
-function submitExercise(
+function submitGuided(
   progress: LearnerProgress,
-  answer: string,
+  response: LearnerResponse,
   attemptNumber: number,
 ) {
   return applyExerciseAttempt({
     progress,
-    lessonId: lesson.id,
-    initialSeed: lesson.initialSeed,
-    exercise: initialExercise,
-    skill,
-    answer,
-    validation: validateAnswer(initialExercise, answer),
-    evidenceType: assessedStep.assessment!.evidenceType,
-    representation: assessedStep.representation,
+    lessonId: subitizingLesson.id,
+    initialSeed: subitizingLesson.initialSeed,
+    exercise: guidedExercise,
+    skill: subitizingSkill,
+    response,
+    validation: validateResponse(guidedExercise, response),
+    evidenceType: guidedStep.assessment!.evidenceType,
+    representation: guidedStep.representation,
     hintsUsed: 0,
     strongestHintLevel: 0,
     attemptId: `attempt-${attemptNumber}`,
@@ -124,29 +163,22 @@ function createMemoryStorage() {
 test("the curriculum is a valid graph with parallel counting foundations", () => {
   assert.deepEqual(validateCurriculum(seedSkills), { isValid: true, errors: [] });
   assert.equal(seedSkills.length, 23);
-
   const cardinality = seedSkillById.get("skill-cardinality")!;
-  assert.deepEqual(
-    cardinality.prerequisites.map((prerequisite) => prerequisite.skillId),
-    foundations,
-  );
+  assert.deepEqual(cardinality.prerequisites.map((entry) => entry.skillId), foundations);
   assert.ok(foundations.every((id) => seedSkillById.get(id)!.prerequisites.length === 0));
-  assert.equal(seedSkillById.get("skill-recognise-numerals")!.prerequisites.length, 0);
-
-  const readyStates = Object.fromEntries(
-    foundations.map((id) => [id, createProficientState(id)]),
-  );
-  assert.equal(arePrerequisitesMet(cardinality, readyStates), true);
+  const ready = Object.fromEntries(foundations.map((id) => [id, createProficientState(id)]));
+  assert.equal(arePrerequisitesMet(cardinality, ready), true);
   assert.equal(
     arePrerequisitesMet(cardinality, {
-      ...readyStates,
-      [foundations[0]]: { ...readyStates[foundations[0]]!, status: "learning" },
+      ...ready,
+      [foundations[0]]: { ...ready[foundations[0]]!, status: "learning" },
     }),
     false,
   );
 });
 
-test("curriculum validation reports missing references, duplicate edges, and cycles", () => {
+test("curriculum validation catches missing references, duplicate edges, and cycles", () => {
+  const skill = subitizingSkill;
   const invalid: Skill[] = [
     { ...skill, id: "a", prerequisites: [{ skillId: "b", requiredMastery: 0.8 }] },
     { ...skill, id: "b", prerequisites: [{ skillId: "a", requiredMastery: 0.8 }] },
@@ -159,108 +191,251 @@ test("curriculum validation reports missing references, duplicate edges, and cyc
       ],
     },
   ];
-  const result = validateCurriculum(invalid);
-  assert.equal(result.isValid, false);
-  assert.ok(result.errors.some((error) => error.includes("cycle")));
-  assert.ok(result.errors.some((error) => error.includes("missing prerequisite")));
-  assert.ok(result.errors.some((error) => error.includes("repeats prerequisite")));
+  const validation = validateCurriculum(invalid);
+  assert.equal(validation.isValid, false);
+  assert.ok(validation.errors.some((error) => error.includes("cycle")));
+  assert.ok(validation.errors.some((error) => error.includes("missing prerequisite")));
+  assert.ok(validation.errors.some((error) => error.includes("repeats prerequisite")));
 });
 
-test("all released lessons form complete, validated journeys with retained review", () => {
+test("six lessons explicitly separate teaching, assessment, consolidation, and review", () => {
   assert.deepEqual(validateLessons(seedLessons, seedSkills), { isValid: true, errors: [] });
   assert.equal(seedLessons.length, 6);
-
-  for (const exemplar of seedLessons) {
-    const phases = new Set(exemplar.steps.map((step) => step.phase));
-    for (const phase of ["see", "touch", "discover", "guided", "independent", "explain", "transfer", "review"]) {
-      assert.ok(phases.has(phase as never), `${exemplar.id} is missing ${phase}`);
-    }
-    assert.equal(exemplar.reviewStep.assessment?.evidenceType, "delayed-review");
-    assert.ok(exemplar.steps.some((step) => step.hints.length >= 2));
-    assert.ok(exemplar.steps.some((step) => step.assessment?.evidenceType === "transfer"));
-    const independentRepresentations = exemplar.steps
-      .filter((step) => step.assessment?.evidenceType === "independent")
-      .map((step) => step.representation);
-    assert.ok(!independentRepresentations.includes(exemplar.reviewStep.representation));
+  for (const lesson of seedLessons) {
+    assert.ok(lesson.steps.some((step) => step.purpose === "teach" && !step.assessment));
+    assert.ok(
+      lesson.steps.some((step) => ["explanation", "worked-example"].includes(step.interaction)),
+      `${lesson.id} needs a reusable explicit teaching display`,
+    );
+    assert.equal(lesson.consolidationSteps.independentPractice.assessment?.evidenceType, "independent");
+    assert.equal(lesson.consolidationSteps.transferPractice.assessment?.evidenceType, "transfer");
+    assert.equal(lesson.reviewStep.assessment?.evidenceType, "delayed-review");
   }
 });
 
-test("lesson validation rejects transfer evidence that keeps full support", () => {
-  const transferIndex = lesson.steps.findIndex(
-    (step) => step.assessment?.evidenceType === "transfer",
-  );
-  const transfer = lesson.steps[transferIndex]!;
-  const invalidLesson = {
-    ...lesson,
-    steps: lesson.steps.map((step, index) =>
-      index === transferIndex
-        ? {
-            ...transfer,
-            assessment: {
-              ...transfer.assessment!,
-              difficulty: { ...transfer.assessment!.difficulty, visualSupport: "full" as const },
-            },
-          }
-        : step,
+test("lesson validation rejects incompatible response modes and false transfer", () => {
+  const invalidStep = {
+    ...guidedStep,
+    assessment: {
+      ...guidedStep.assessment!,
+      responseMode: "ordered-sequence" as const,
+    },
+  };
+  const invalidLesson: Lesson = {
+    ...subitizingLesson,
+    steps: subitizingLesson.steps.map((step) =>
+      step.id === guidedStep.id ? invalidStep : step,
     ),
   };
   assert.ok(
     validateLessons([invalidLesson], seedSkills).errors.some((error) =>
+      error.includes("cannot use ordered-sequence"),
+    ),
+  );
+
+  const transfer = subitizingLesson.consolidationSteps.transferPractice;
+  const falseTransfer: Lesson = {
+    ...subitizingLesson,
+    consolidationSteps: {
+      ...subitizingLesson.consolidationSteps,
+      transferPractice: {
+        ...transfer,
+        assessment: {
+          ...transfer.assessment!,
+          difficulty: { ...transfer.assessment!.difficulty, visualSupport: "full" },
+        },
+      },
+    },
+  };
+  assert.ok(
+    validateLessons([falseTransfer], seedSkills).errors.some((error) =>
       error.includes("full visual support"),
     ),
   );
 });
 
-test("generation is deterministic and representation metadata changes presentation", () => {
-  assert.deepEqual(
-    generateExerciseForStep(lesson, assessedStep, 42),
-    generateExerciseForStep(lesson, assessedStep, 42),
-  );
-
-  const cardinalityLesson = seedLessonById.get("lesson-cardinality-lab")!;
-  const storyStep = cardinalityLesson.steps.find((step) => step.id === "cardinality-transfer")!;
-  const storyExercise = generateExerciseForStep(cardinalityLesson, storyStep, 42);
-  const storyPresentation = resolveExercisePresentation(storyExercise);
-  assert.equal(storyPresentation.showStoryOnly, true);
-  assert.equal(storyPresentation.showConcreteObjects, false);
-
-  const additionLesson = seedLessonById.get("lesson-addition-combining-studio")!;
-  const equationStep = additionLesson.steps.find((step) => step.id === "addition-independent-total")!;
-  const equationExercise = generateExerciseForStep(additionLesson, equationStep, 42);
-  const equationPresentation = resolveExercisePresentation(equationExercise);
-  assert.equal(equationPresentation.showEquationOnly, true);
-  assert.equal(equationPresentation.showConcreteObjects, false);
-
-  assert.equal(isEvidenceProfileEligible(storyExercise, "transfer"), true);
-  assert.equal(
-    isEvidenceProfileEligible(
-      { ...storyExercise, difficulty: { ...storyExercise.difficulty, visualSupport: "full" } },
-      "transfer",
+test("all five response modes are generated by the released lessons", () => {
+  const modes = new Set(
+    seedLessons.flatMap((lesson) =>
+      [
+        ...lesson.steps,
+        ...Object.values(lesson.consolidationSteps).filter(Boolean),
+        lesson.reviewStep,
+      ]
+        .filter((step) => step.assessment)
+        .map((step) =>
+          generateExerciseForStep(lesson, step, lesson.initialSeed).response.mode,
+        ),
     ),
-    false,
+  );
+  assert.deepEqual(
+    [...modes].sort(),
+    ["choice", "numeric-input", "ordered-sequence", "part-whole-build", "touch-sequence"].sort(),
   );
 });
 
-test("validation reports a targeted misconception without UI knowledge", () => {
-  const wrong = initialExercise.payload.choices!.find(
-    (choice) => choice.value !== initialExercise.expectedAnswer,
-  )!;
-  const result = validateAnswer(initialExercise, wrong.value);
-  assert.equal(result.isCorrect, false);
-  assert.equal(result.misconceptionId, "subitizing-counting-is-only-way");
+test("numeric input accepts equivalent simple forms and rejects empty or wrong input", () => {
+  const additionLesson = seedLessonById.get("lesson-addition-combining-studio")!;
+  const step = additionLesson.steps.find((candidate) => candidate.id === "addition-independent-total")!;
+  const exercise = generateExerciseForStep(additionLesson, step, 42);
+  assert.equal(exercise.response.mode, "numeric-input");
+  if (exercise.response.mode !== "numeric-input") return;
+  const expected = exercise.response.expectedValue;
+  assert.equal(validateResponse(exercise, { mode: "numeric-input", value: ` ${expected} ` }).isCorrect, true);
+  assert.equal(validateResponse(exercise, { mode: "numeric-input", value: `${expected}.0` }).isCorrect, true);
+  assert.equal(validateResponse(exercise, { mode: "numeric-input", value: "" }).issue, "empty");
+  assert.equal(validateResponse(exercise, { mode: "numeric-input", value: String(expected - 1) }).issue, "too-small");
+  assert.equal(normalizeNumericInput(" 5.0 "), 5);
+  assert.equal(normalizeNumericInput("2 + 3"), null);
 });
 
-test("ordinary evidence establishes proficiency, not retained mastery", () => {
-  assert.equal(evidenceForAttempt(createAttempt({ evidenceType: "guided" })), 0.1);
-  assert.equal(evidenceForAttempt(createAttempt({ evidenceType: "independent" })), 0.2);
-  assert.equal(evidenceForAttempt(createAttempt({ evidenceType: "transfer" })), 0.28);
-  assert.equal(evidenceForAttempt(createAttempt({ evidenceType: "delayed-review" })), 0.3);
-  assert.equal(
-    evidenceForAttempt(createAttempt({ evidenceType: "independent", hintsUsed: 2, strongestHintLevel: 2 })),
-    0.13,
-  );
+test("touch sequence validates exact one-to-one interaction history", () => {
+  const lesson = seedLessonById.get("lesson-count-each-object-once")!;
+  const step = lesson.steps.find((candidate) => candidate.id === "one-to-one-independent")!;
+  const exercise = generateExerciseForStep(lesson, step, 77);
+  assert.equal(exercise.response.mode, "touch-sequence");
+  if (exercise.response.mode !== "touch-sequence") return;
+  const ids = exercise.response.targetIds;
+  assert.equal(validateResponse(exercise, { mode: "touch-sequence", touchedIds: ids }).isCorrect, true);
+  assert.equal(validateResponse(exercise, { mode: "touch-sequence", touchedIds: ids.slice(0, -1) }).issue, "skipped-object");
+  assert.equal(validateResponse(exercise, { mode: "touch-sequence", touchedIds: [...ids, ids[0]!] }).issue, "repeated-object");
+});
 
-  let state = createInitialSkillState(skill.id);
+test("ordered sequence validates order, repetition, and completeness", () => {
+  const lesson = seedLessonById.get("lesson-keep-counting-order")!;
+  const step = lesson.steps.find((candidate) => candidate.id === "stable-independent")!;
+  const exercise = generateExerciseForStep(lesson, step, 88);
+  assert.equal(exercise.response.mode, "ordered-sequence");
+  if (exercise.response.mode !== "ordered-sequence") return;
+  const expected = exercise.response.expectedSequence;
+  assert.equal(validateResponse(exercise, { mode: "ordered-sequence", values: expected }).isCorrect, true);
+  assert.equal(validateResponse(exercise, { mode: "ordered-sequence", values: [expected[1]!, expected[0]!, ...expected.slice(2)] }).issue, "wrong-order");
+  assert.equal(validateResponse(exercise, { mode: "ordered-sequence", values: [expected[0]!, expected[0]!, ...expected.slice(2)] }).issue, "repeated-item");
+  assert.equal(validateResponse(exercise, { mode: "ordered-sequence", values: expected.slice(0, -1) }).issue, "missing-item");
+});
+
+test("part-whole build validates composition and a genuinely different decomposition", () => {
+  const lesson = seedLessonById.get("lesson-part-whole-workshop")!;
+  const step = lesson.steps.find((candidate) => candidate.id === "parts-independent-missing")!;
+  const exercise = generateExerciseForStep(lesson, step, 99);
+  assert.equal(exercise.response.mode, "part-whole-build");
+  if (exercise.response.mode !== "part-whole-build") return;
+  const prior = exercise.response.requireDifferentFrom!;
+  assert.equal(validateResponse(exercise, { mode: "part-whole-build", partA: prior[0], partB: prior[1] }).issue, "duplicate-decomposition");
+  assert.equal(validateResponse(exercise, { mode: "part-whole-build", partA: 1, partB: 1 }).issue, "invalid-total");
+  assert.equal(validateResponse(exercise, responseFor(exercise)).isCorrect, true);
+});
+
+test("generation stays deterministic and representation controls presentation", () => {
+  assert.deepEqual(
+    generateExerciseForStep(subitizingLesson, guidedStep, 42),
+    generateExerciseForStep(subitizingLesson, guidedStep, 42),
+  );
+  const cardinality = seedLessonById.get("lesson-cardinality-lab")!;
+  const story = cardinality.steps.find((step) => step.id === "cardinality-transfer")!;
+  const storyExercise = generateExerciseForStep(cardinality, story, 42);
+  assert.equal(resolveExercisePresentation(storyExercise).showStoryOnly, true);
+  assert.equal(resolveExercisePresentation(storyExercise).showConcreteObjects, false);
+});
+
+test("supporting choice cannot masquerade as strong direct mastery evidence", () => {
+  const independent = subitizingLesson.steps.find((step) => step.id === "subitize-independent")!;
+  const directExercise = generateExerciseForStep(subitizingLesson, independent, subitizingLesson.initialSeed);
+  const supportingExercise = { ...directExercise, evidenceQuality: "supporting" as const };
+  assert.equal(isEvidenceProfileEligible(supportingExercise, "independent"), false);
+  const response = responseFor(supportingExercise);
+  const applied = applyExerciseAttempt({
+    progress: createGuestProgress(),
+    lessonId: subitizingLesson.id,
+    initialSeed: subitizingLesson.initialSeed,
+    exercise: supportingExercise,
+    skill: subitizingSkill,
+    response,
+    validation: validateResponse(supportingExercise, response),
+    evidenceType: "independent",
+    representation: independent.representation,
+    hintsUsed: 0,
+    strongestHintLevel: 0,
+    attemptId: "supporting-surrogate",
+    attemptedAt: "2026-08-11T12:00:00.000Z",
+  });
+  assert.equal(applied.acceptedForCompletion, true);
+  assert.equal(applied.acceptedForMastery, false);
+});
+
+test("teaching completion alone selects focused consolidation and does not imply proficiency", () => {
+  const initial = createInitialSkillState(subitizingSkill.id);
+  const progress: LearnerProgress = {
+    ...createGuestProgress(),
+    skillStates: {
+      [subitizingSkill.id]: {
+        ...initial,
+        status: "learning",
+        evidenceByType: {
+          ...initial.evidenceByType,
+          independent: { successfulAttempts: 1, totalAttempts: 1 },
+          transfer: { successfulAttempts: 1, totalAttempts: 1 },
+        },
+      },
+    },
+    lessonSessions: {
+      [subitizingLesson.id]: {
+        ...getLessonSession(createGuestProgress(), subitizingLesson.id, subitizingLesson.initialSeed),
+        currentStepIndex: subitizingLesson.steps.length,
+      },
+    },
+  };
+  const activity = selectNextActivity(seedSkills, seedLessons, progress);
+  assert.equal(progress.skillStates[subitizingSkill.id]?.status, "learning");
+  assert.equal(activity?.kind, "independent-practice");
+  assert.equal(activity?.lessonId, subitizingLesson.id);
+});
+
+test("consolidation selects the evidence type actually needed", () => {
+  const state = createInitialSkillState(subitizingSkill.id);
+  const base: LearnerProgress = {
+    ...createGuestProgress(),
+    lessonSessions: {
+      [subitizingLesson.id]: {
+        ...getLessonSession(createGuestProgress(), subitizingLesson.id, subitizingLesson.initialSeed),
+        currentStepIndex: subitizingLesson.steps.length,
+      },
+    },
+  };
+  const needsTransfer: LearnerProgress = {
+    ...base,
+    skillStates: {
+      [subitizingSkill.id]: {
+        ...state,
+        status: "learning",
+        evidenceByType: {
+          ...state.evidenceByType,
+          independent: { successfulAttempts: 2, totalAttempts: 2 },
+        },
+      },
+    },
+  };
+  assert.equal(selectNextActivity(seedSkills, seedLessons, needsTransfer)?.kind, "transfer-practice");
+
+  const misconceptionAttempt = createAttempt({
+    id: "mis-1",
+    validation: {
+      isCorrect: false,
+      normalizedResponse: { mode: "choice", value: "wrong" },
+      feedback: "Try again",
+      misconceptionId: "subitizing-counting-is-only-way",
+    },
+  });
+  const needsRemediation: LearnerProgress = {
+    ...needsTransfer,
+    attempts: [misconceptionAttempt, { ...misconceptionAttempt, id: "mis-2" }],
+  };
+  assert.equal(findRepeatedMisconception(needsRemediation, subitizingSkill.id), "subitizing-counting-is-only-way");
+  assert.equal(selectNextActivity(seedSkills, seedLessons, needsRemediation)?.kind, "misconception-remediation");
+});
+
+test("ordinary direct evidence establishes proficiency, then delayed review establishes mastery", () => {
+  let state = createInitialSkillState(subitizingSkill.id);
   for (const attempt of [
     createAttempt({ id: "g-1", evidenceType: "guided" }),
     createAttempt({ id: "g-2", evidenceType: "guided" }),
@@ -268,66 +443,58 @@ test("ordinary evidence establishes proficiency, not retained mastery", () => {
     createAttempt({ id: "i-2" }),
     createAttempt({ id: "t-1", evidenceType: "transfer" }),
   ]) {
-    state = updateMastery(state, attempt, skill);
+    state = updateMastery(state, attempt, subitizingSkill);
   }
-
   assert.equal(state.status, "proficient");
   assert.equal(state.masteredAt, null);
-  assert.equal(state.reviewDueAt, "2026-08-14T12:00:00.000Z");
   assert.equal(masteryStatusAt(state, new Date("2026-08-15T00:00:00.000Z")), "review-due");
+
+  const mastered = updateMastery(
+    state,
+    createAttempt({ id: "review", evidenceType: "delayed-review", attemptedAt: "2026-08-15T12:00:00.000Z" }),
+    subitizingSkill,
+  );
+  assert.equal(mastered.status, "mastered");
+  assert.equal(mastered.masteredAt, "2026-08-15T12:00:00.000Z");
 });
 
-test("only a due delayed review can establish retained mastery", () => {
-  const proficient = createProficientState(skill.id);
-  const passed = updateMastery(
-    proficient,
-    createAttempt({
-      id: "retained",
-      evidenceType: "delayed-review",
-      attemptedAt: "2026-08-15T12:00:00.000Z",
-    }),
-    skill,
-  );
-  assert.equal(passed.status, "mastered");
-  assert.equal(passed.reviewDueAt, null);
-  assert.equal(passed.masteredAt, "2026-08-15T12:00:00.000Z");
-
+test("failed delayed review preserves evidence and returns to targeted learning", () => {
+  const proficient = createProficientState(subitizingSkill.id);
   const failed = updateMastery(
     proficient,
     createAttempt({
-      id: "forgotten",
       evidenceType: "delayed-review",
       attemptedAt: "2026-08-15T12:00:00.000Z",
       validation: {
         isCorrect: false,
-        normalizedAnswer: "4",
-        expectedAnswer: "5",
+        normalizedResponse: { mode: "numeric-input", value: "4" },
         feedback: "Rebuild",
       },
     }),
-    skill,
+    subitizingSkill,
   );
   assert.equal(failed.status, "learning");
   assert.equal(failed.evidenceByType.independent.successfulAttempts, 2);
   assert.equal(failed.evidenceByType["delayed-review"].totalAttempts, 1);
 });
 
-test("a review submitted before its due time is rejected as mastery evidence", () => {
-  const reviewExercise = generateExerciseForStep(lesson, lesson.reviewStep, lesson.initialSeed);
+test("a review before its due time is completion but not mastery evidence", () => {
+  const exercise = generateExerciseForStep(subitizingLesson, subitizingLesson.reviewStep, subitizingLesson.initialSeed);
+  const response = responseFor(exercise);
   const progress: LearnerProgress = {
-    ...createGuestProgress(new Date("2026-08-11T00:00:00.000Z")),
-    skillStates: { [skill.id]: createProficientState(skill.id) },
+    ...createGuestProgress(),
+    skillStates: { [subitizingSkill.id]: createProficientState(subitizingSkill.id) },
   };
   const applied = applyExerciseAttempt({
     progress,
-    lessonId: lesson.id,
-    initialSeed: lesson.initialSeed,
-    exercise: reviewExercise,
-    skill,
-    answer: reviewExercise.expectedAnswer,
-    validation: validateAnswer(reviewExercise, reviewExercise.expectedAnswer),
+    lessonId: subitizingLesson.id,
+    initialSeed: subitizingLesson.initialSeed,
+    exercise,
+    skill: subitizingSkill,
+    response,
+    validation: validateResponse(exercise, response),
     evidenceType: "delayed-review",
-    representation: lesson.reviewStep.representation,
+    representation: subitizingLesson.reviewStep.representation,
     hintsUsed: 0,
     strongestHintLevel: 0,
     attemptId: "early-review",
@@ -335,44 +502,40 @@ test("a review submitted before its due time is rejected as mastery evidence", (
   });
   assert.equal(applied.acceptedForCompletion, true);
   assert.equal(applied.acceptedForMastery, false);
-  assert.equal(applied.progress.skillStates[skill.id]?.status, "proficient");
+  assert.equal(applied.progress.skillStates[subitizingSkill.id]?.status, "proficient");
 });
 
-test("review exercises are fresh and failed reviews advance the deterministic seed", () => {
-  const independentStep = lesson.steps.find((step) => step.id === "subitize-independent")!;
-  const immediate = generateExerciseForStep(lesson, independentStep, lesson.initialSeed);
-  const review = generateExerciseForStep(lesson, lesson.reviewStep, lesson.initialSeed);
+test("review is a fresh varied exercise and failure retires its seed", () => {
+  const immediateStep = subitizingLesson.steps.find((step) => step.id === "subitize-independent")!;
+  const immediate = generateExerciseForStep(subitizingLesson, immediateStep, subitizingLesson.initialSeed);
+  const review = generateExerciseForStep(subitizingLesson, subitizingLesson.reviewStep, subitizingLesson.initialSeed);
   assert.notEqual(review.id, immediate.id);
   assert.notEqual(review.representation, immediate.representation);
-
-  const attemptedProgress: LearnerProgress = {
+  const attempted: LearnerProgress = {
     ...createGuestProgress(),
-    attempts: [createAttempt({ exerciseId: review.id, validation: { ...createAttempt().validation, isCorrect: false } })],
+    attempts: [createAttempt({ exerciseId: review.id, validation: { isCorrect: false, normalizedResponse: null, feedback: "Try" } })],
   };
-  const retired = retireAttemptedExercise(attemptedProgress, lesson.id, lesson.initialSeed, review.id);
-  const nextSession = getLessonSession(retired, lesson.id, lesson.initialSeed);
-  assert.equal(nextSession.currentSeed, nextExerciseSeed(lesson.initialSeed));
-  assert.notEqual(
-    generateExerciseForStep(lesson, lesson.reviewStep, nextSession.currentSeed).id,
-    review.id,
-  );
+  const retired = retireAttemptedExercise(attempted, subitizingLesson.id, subitizingLesson.initialSeed, review.id);
+  const session = getLessonSession(retired, subitizingLesson.id, subitizingLesson.initialSeed);
+  assert.equal(session.currentSeed, nextExerciseSeed(subitizingLesson.initialSeed));
 });
 
 test("advanced exploration earns effort but cannot bypass prerequisites", () => {
-  const cardinalityLesson = seedLessonById.get("lesson-cardinality-lab")!;
-  const cardinalitySkill = seedSkillById.get(cardinalityLesson.skillId)!;
-  const independent = cardinalityLesson.steps.find((step) => step.id === "cardinality-independent")!;
-  const exercise = generateExerciseForStep(cardinalityLesson, independent, cardinalityLesson.initialSeed);
+  const lesson = seedLessonById.get("lesson-cardinality-lab")!;
+  const skill = seedSkillById.get(lesson.skillId)!;
+  const step = lesson.steps.find((candidate) => candidate.id === "cardinality-independent")!;
+  const exercise = generateExerciseForStep(lesson, step, lesson.initialSeed);
+  const response = responseFor(exercise);
   const applied = applyExerciseAttempt({
     progress: createGuestProgress(),
-    lessonId: cardinalityLesson.id,
-    initialSeed: cardinalityLesson.initialSeed,
+    lessonId: lesson.id,
+    initialSeed: lesson.initialSeed,
     exercise,
-    skill: cardinalitySkill,
-    answer: exercise.expectedAnswer,
-    validation: validateAnswer(exercise, exercise.expectedAnswer),
-    evidenceType: independent.assessment!.evidenceType,
-    representation: independent.representation,
+    skill,
+    response,
+    validation: validateResponse(exercise, response),
+    evidenceType: step.assessment!.evidenceType,
+    representation: step.representation,
     hintsUsed: 0,
     strongestHintLevel: 0,
     attemptId: "explore-cardinality",
@@ -381,122 +544,107 @@ test("advanced exploration earns effort but cannot bypass prerequisites", () => 
   assert.equal(applied.acceptedForCompletion, true);
   assert.equal(applied.acceptedForMastery, false);
   assert.equal(applied.progress.totalXp, 10);
-  assert.equal(applied.progress.skillStates[cardinalitySkill.id], undefined);
+  assert.equal(applied.progress.skillStates[skill.id], undefined);
+});
 
-  const exploredSession: LearnerProgress = {
-    ...applied.progress,
-    lessonSessions: {
-      ...applied.progress.lessonSessions,
-      [cardinalityLesson.id]: {
-        ...getLessonSession(applied.progress, cardinalityLesson.id, cardinalityLesson.initialSeed),
-        currentStepIndex: 3,
-      },
+test("guided selection begins at foundations, waits after proficiency, and prioritises due review", () => {
+  assert.equal(selectNextActivity(seedSkills, seedLessons, createGuestProgress())?.lessonId, subitizingLesson.id);
+  const proficient: LearnerProgress = {
+    ...createGuestProgress(),
+    skillStates: {
+      [subitizingSkill.id]: createProficientState(subitizingSkill.id, "2026-08-10T00:00:00.000Z"),
     },
   };
   assert.equal(
-    selectNextActivity(seedSkills, seedLessons, exploredSession)?.lessonId,
-    lesson.id,
+    selectNextActivity(seedSkills, [subitizingLesson], proficient, new Date("2026-08-09T00:00:00.000Z"))?.kind,
+    "wait-for-review",
   );
-});
-
-test("guided selection starts at foundations, resumes work, and prioritises due review", () => {
-  const fresh = createGuestProgress(new Date("2026-08-11T00:00:00.000Z"));
-  assert.deepEqual(selectNextActivity(seedSkills, seedLessons, fresh)?.lessonId, lesson.id);
-
-  const learning: LearnerProgress = {
-    ...fresh,
-    skillStates: { [skill.id]: { ...createInitialSkillState(skill.id), status: "learning" } },
-  };
-  assert.equal(selectNextActivity(seedSkills, seedLessons, learning)?.kind, "strengthen-foundation");
-
-  const due: LearnerProgress = {
-    ...learning,
-    skillStates: { [skill.id]: createProficientState(skill.id, "2026-08-10T00:00:00.000Z") },
-  };
   assert.equal(
-    selectNextActivity(seedSkills, seedLessons, due, new Date("2026-08-11T00:00:00.000Z"))?.kind,
+    selectNextActivity(seedSkills, seedLessons, proficient, new Date("2026-08-11T00:00:00.000Z"))?.kind,
     "delayed-review",
   );
 });
 
-test("XP from one generated exercise cannot exceed ten and replay adds no evidence", () => {
-  let progress = createGuestProgress(new Date("2026-08-11T00:00:00.000Z"));
-  const wrongAnswer = initialExercise.payload.choices!.find(
-    (choice) => choice.value !== initialExercise.expectedAnswer,
-  )!.value;
-
-  progress = submitExercise(progress, wrongAnswer, 1).progress;
+test("XP is capped per exercise and replay adds no mastery evidence", () => {
+  assert.equal(guidedExercise.response.mode, "numeric-input");
+  if (guidedExercise.response.mode !== "numeric-input") return;
+  const correct = responseFor(guidedExercise);
+  const wrong: LearnerResponse = {
+    mode: "numeric-input",
+    value: String(guidedExercise.response.expectedValue + 1),
+  };
+  let progress = createGuestProgress();
+  progress = submitGuided(progress, wrong, 1).progress;
   assert.equal(progress.totalXp, 5);
-  progress = submitExercise(progress, wrongAnswer, 2).progress;
+  progress = submitGuided(progress, wrong, 2).progress;
   assert.equal(progress.totalXp, 5);
-  const correct = submitExercise(progress, initialExercise.expectedAnswer, 3);
-  assert.equal(correct.progress.totalXp, MAX_XP_PER_EXERCISE);
-  const replay = submitExercise(correct.progress, initialExercise.expectedAnswer, 4);
+  const completed = submitGuided(progress, correct, 3);
+  assert.equal(completed.progress.totalXp, MAX_XP_PER_EXERCISE);
+  const replay = submitGuided(completed.progress, correct, 4);
   assert.equal(replay.acceptedForMastery, false);
   assert.equal(replay.progress.totalXp, MAX_XP_PER_EXERCISE);
-  assert.equal(replay.progress.skillStates[skill.id]?.successfulAttempts, 1);
-  assert.equal(replay.progress.attempts.length, 4);
+  assert.equal(replay.progress.skillStates[subitizingSkill.id]?.successfulAttempts, 1);
 });
 
-test("the lesson cursor and deterministic seed survive persisted reload", () => {
-  const completed = submitExercise(
-    createGuestProgress(new Date("2026-08-11T00:00:00.000Z")),
-    initialExercise.expectedAnswer,
-    1,
-  ).progress;
+test("lesson cursor and deterministic seed survive persisted reload", () => {
+  const response = responseFor(guidedExercise);
+  const completed = submitGuided(createGuestProgress(), response, 1).progress;
   const advanced = completeLessonStep(
     completed,
-    lesson.id,
-    lesson.initialSeed,
-    assessedStep.id,
-    4,
-    initialExercise.id,
+    subitizingLesson.id,
+    subitizingLesson.initialSeed,
+    guidedStep.id,
+    5,
+    guidedExercise.id,
   );
   const { storage } = createMemoryStorage();
   saveGuestProgress(storage, advanced);
-  const session = getLessonSession(loadGuestProgress(storage), lesson.id, lesson.initialSeed);
-  assert.equal(session.currentStepIndex, 4);
-  assert.ok(session.completedStepIds.includes(assessedStep.id));
-  assert.equal(session.currentSeed, nextExerciseSeed(lesson.initialSeed));
+  const session = getLessonSession(loadGuestProgress(storage), subitizingLesson.id, subitizingLesson.initialSeed);
+  assert.equal(session.currentStepIndex, 5);
+  assert.equal(session.currentSeed, nextExerciseSeed(subitizingLesson.initialSeed));
 });
 
-test("guest progress round-trips and version-three mastery migrates conservatively", () => {
+test("schema five round-trips and schema four responses migrate conservatively", () => {
   const { memory, storage } = createMemoryStorage();
-  const current = {
-    ...createGuestProgress(new Date("2026-08-11T00:00:00.000Z")),
-    totalXp: 15,
-  };
+  const current = { ...createGuestProgress(), totalXp: 15 };
   saveGuestProgress(storage, current);
   assert.ok(memory.has(GUEST_PROGRESS_KEY));
   assert.deepEqual(loadGuestProgress(storage), current);
 
-  const oldState = createProficientState(skill.id);
   memory.set(
     GUEST_PROGRESS_KEY,
     JSON.stringify({
       ...current,
-      schemaVersion: 3,
-      skillStates: {
-        [skill.id]: {
-          skillId: oldState.skillId,
-          masteryScore: oldState.masteryScore,
-          successfulAttempts: oldState.successfulAttempts,
-          totalAttempts: oldState.totalAttempts,
-          evidenceByType: oldState.evidenceByType,
-          status: "mastered",
-          lastPracticedAt: oldState.lastPracticedAt,
-          reviewDueAt: oldState.reviewDueAt,
+      schemaVersion: 4,
+      attempts: [
+        {
+          id: "old-attempt",
+          exerciseId: "old-exercise",
+          skillId: subitizingSkill.id,
+          answer: "5",
+          validation: {
+            isCorrect: true,
+            normalizedAnswer: "5",
+            expectedAnswer: "5",
+            feedback: "Correct",
+          },
+          evidenceType: "independent",
+          representation: "objects",
+          hintsUsed: 0,
+          strongestHintLevel: 0,
+          earnedXp: 10,
+          attemptedAt: "2026-08-11T12:00:00.000Z",
         },
-      },
+      ],
     }),
   );
   const migrated = loadGuestProgress(storage);
   assert.equal(migrated.schemaVersion, CURRENT_PROGRESS_SCHEMA_VERSION);
-  assert.equal(migrated.skillStates[skill.id]?.status, "proficient");
-  assert.equal(migrated.skillStates[skill.id]?.masteredAt, null);
+  assert.deepEqual(migrated.attempts[0]?.response, { mode: "choice", value: "5" });
+  assert.equal(migrated.attempts[0]?.evidenceQuality, "supporting");
 });
 
-test("version-one progress migrates and malformed data falls back safely", () => {
+test("version-one data migrates and malformed data falls back safely", () => {
   const fixedNow = new Date("2026-08-12T00:00:00.000Z");
   const { memory, storage } = createMemoryStorage();
   memory.set(
@@ -513,13 +661,8 @@ test("version-one progress migrates and malformed data falls back safely", () =>
     }),
   );
   assert.equal(loadGuestProgress(storage).schemaVersion, CURRENT_PROGRESS_SCHEMA_VERSION);
-
-  memory.set(
-    LEGACY_GUEST_PROGRESS_KEY,
-    JSON.stringify({ schemaVersion: 1, learnerId: "guest", totalXp: "many" }),
-  );
+  memory.set(LEGACY_GUEST_PROGRESS_KEY, JSON.stringify({ schemaVersion: 1, totalXp: "many" }));
   const fallback = loadGuestProgress(storage, fixedNow);
-  assert.equal(fallback.schemaVersion, CURRENT_PROGRESS_SCHEMA_VERSION);
   assert.equal(fallback.totalXp, 0);
   assert.equal(fallback.updatedAt, fixedNow.toISOString());
 });

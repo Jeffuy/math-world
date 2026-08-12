@@ -3,6 +3,7 @@ import type {
   ExerciseInstanceState,
   GeneratedExercise,
   HintLevel,
+  LearnerResponse,
   LearnerProgress,
   LessonSessionState,
   MasteryEvidenceType,
@@ -24,7 +25,7 @@ export interface ApplyExerciseAttemptInput {
   initialSeed: number;
   exercise: GeneratedExercise;
   skill: Skill;
-  answer: string;
+  response: LearnerResponse;
   validation: ValidationResult;
   evidenceType: MasteryEvidenceType;
   representation: RepresentationKind;
@@ -133,9 +134,10 @@ export function applyExerciseAttempt(
     id: input.attemptId,
     exerciseId: input.exercise.id,
     skillId: input.exercise.skillId,
-    answer: input.answer,
+    response: input.response,
     validation: input.validation,
     evidenceType: input.evidenceType,
+    evidenceQuality: input.exercise.evidenceQuality,
     representation: input.representation,
     hintsUsed: input.hintsUsed,
     strongestHintLevel: input.strongestHintLevel,

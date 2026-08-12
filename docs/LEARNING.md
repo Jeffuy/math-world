@@ -2,13 +2,27 @@
 
 ## Teaching sequence
 
-A `Lesson` owns an ordered sequence of meaningful `LessonStep` records. A strong sequence moves through these phases as the idea requires:
+A `Lesson` owns an ordered sequence of meaningful `LessonStep` records. Every step declares a purpose: `teach`, `discover`, `practise`, `assess`, `remediate`, `reflect`, or `review`. Purpose is separate from its visual interaction. Explanations and worked examples are first-class data-defined teaching displays and do not require an assessment.
+
+A strong initial journey moves through these phases as the idea requires:
 
 ```text
 see → touch → discover → guided → independent → explain → transfer → review → master
 ```
 
-The phase names express learning intent, not mandatory screen templates. A step also declares its representation, interaction, guidance, hint ladder, misconception targets, and optional assessment. React renders these definitions; it does not invent skill-specific teaching or correctness rules.
+The phase names express sequence, while purpose expresses why a step exists. A step also declares its representation, interaction, guidance, hint ladder, misconception targets, and optional assessment. React renders these definitions; it does not invent skill-specific teaching or correctness rules.
+
+## Typed learner responses
+
+Assessment is not synonymous with multiple choice. Generated exercises declare one response definition, and learners submit the matching discriminated response:
+
+- `choice` for recognition or conceptual discrimination;
+- `numeric-input` for producing a quantity;
+- `touch-sequence` for accounting for every target exactly once;
+- `ordered-sequence` for constructing mathematical order;
+- `part-whole-build` for composing a whole from manipulable parts.
+
+Domain validation normalises and evaluates the structured response. Numeric validation accepts safe equivalent forms such as `5` and `5.0` without evaluating expressions. Touch validation distinguishes skipped, repeated, and unexpected targets. Sequence validation distinguishes missing, repeated, and misplaced items. Part-whole validation checks the sum and, when requested, requires a decomposition different from the worked example.
 
 The six seed journeys use the full arc. Each lesson also owns a separate generated `reviewStep` that is not part of the immediate journey. “Master” is not a completion screen: it is a later state earned from a fresh delayed review.
 
@@ -28,7 +42,9 @@ Incorrect responses subtract a small context-sensitive amount between `0.02` and
 
 A skill becomes **proficient** when all configured immediate gates are met. The seed configuration requires a score of at least `0.8`, four successful attempts, two independent successes, and one transfer success. Guided repetition alone can therefore never establish proficiency.
 
-Proficiency schedules a retention check three days later. Only a correct delayed-review response submitted when that review is due changes the state to **mastered**. An incorrect delayed review returns the concept to `learning`, keeps its evidence history, and restarts the teaching journey with a new generated example. Repeating ordinary items in the same session can never establish retained mastery.
+Proficiency schedules a retention check three days later. Only a correct delayed-review response submitted when that review is due changes the state to **mastered**. An incorrect delayed review returns the concept to `learning`, keeps its evidence history, and selects focused consolidation with a new generated example. Repeating ordinary items in the same session can never establish retained mastery.
+
+Each assessment also declares whether its response is `supporting` or `direct` evidence. Independent, transfer, and delayed-review gates accept only direct evidence. A multiple-choice surrogate can therefore support thinking without accidentally satisfying a gate intended to measure touch tracking, constructed order, a part-whole build, or answer production.
 
 These values are an explicit, transparent foundation heuristic rather than a researched psychometric model. Change them only with tests and a documented learning rationale.
 
@@ -76,10 +92,16 @@ Each assessed lesson step uses a registered versioned generator and a persisted 
 
 Adaptive selection checks due reviews first, then unfinished blocking foundations, an active journey, and finally new concepts whose prerequisites are proficient or mastered. A proficient concept waits for its scheduled review while other ready foundations may continue.
 
-Delayed review uses a dedicated generated step and the persisted seed. A failed review retires that exercise before restarting the journey, so the next retained check cannot replay the failed instance. Exploration is allowed outside the recommendation, but a response cannot update mastery while prerequisite evidence is missing.
+Delayed review uses a dedicated generated step and the persisted seed. A failed review retires that exercise before consolidation, so a future retained check cannot replay the failed instance. Exploration is allowed outside the recommendation, but a response cannot update mastery while prerequisite evidence is missing.
+
+## Teaching completion and consolidation
+
+Completing the ordered teaching steps records only that the initial journey is complete. If proficiency still lacks direct independent evidence, transfer evidence, sufficient total evidence, or recovery from two consecutive instances of the same misconception, the selector chooses one corresponding consolidation step. Correct consolidation advances the deterministic seed and re-evaluates the need. It does not reset the lesson cursor or replay explanations and worked examples.
+
+A failed delayed review likewise returns to focused consolidation. Teaching completion, proficiency, and retained mastery remain separate states.
 
 ## Storage and privacy
 
-Guest progress schema version 4 stores step cursors, completed step IDs, evidence counts by type, representations, strongest hint levels, proficiency time, review due time, and retained-mastery time. Valid version-one through version-three data migrates conservatively; old “mastered” records become proficient so retention is not invented during migration. Malformed or unknown data falls back to a fresh guest state. The latest 50 attempts are retained while exercise-instance state preserves anti-replay and XP-cap invariants.
+Guest progress schema version 5 stores typed learner responses and evidence quality in addition to step cursors, completed step IDs, evidence counts, representations, hint levels, proficiency time, review due time, and retained-mastery time. Valid version-one through version-four data migrates conservatively. Legacy string answers become supporting choice responses, and old “mastered” records become proficient where retention was not established. Malformed or unknown data falls back to a fresh guest state. The latest 50 attempts are retained while exercise-instance state preserves anti-replay and XP-cap invariants.
 
 Do not put personal data into guest progress. Cross-device persistence remains out of scope.

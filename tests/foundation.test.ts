@@ -47,3 +47,16 @@ test("no OpenAI hosting or Cloudflare Worker runtime is required", async () => {
   const nextEnvironment = await readFile(new URL("next-env.d.ts", root), "utf8");
   assert.doesNotMatch(nextEnvironment, /vinext|cloudflare|worker|openai/i);
 });
+
+test("the learning interface preserves a reduced-motion path", async () => {
+  const styles = await readFile(new URL("app/globals.css", root), "utf8");
+  const lessonPlayer = await readFile(
+    new URL("components/learning/lesson-player.tsx", root),
+    "utf8",
+  );
+
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(styles, /animation-duration:\s*0\.01ms/);
+  assert.match(lessonPlayer, /useReducedMotion\(\)/);
+  assert.match(lessonPlayer, /initial=\{reduceMotion \? false/);
+});

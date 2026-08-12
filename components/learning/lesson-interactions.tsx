@@ -1,16 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { Mascot } from "@/components/mascot/mascot";
 import { ObjectGroup } from "@/components/learning/object-group";
-import type { GeneratedExercise, LessonStep } from "@/learning/domain/types";
+import { Mascot } from "@/components/mascot/mascot";
+import { MathExpression } from "@/components/math/math-expression";
+import type {
+  GeneratedExercise,
+  LearnerResponse,
+  LessonStep,
+} from "@/learning/domain/types";
 import { resolveExercisePresentation } from "@/learning/exercises/presentation";
 
 interface LessonInteractionProps {
   step: LessonStep;
   exercise: GeneratedExercise | null;
   disabled: boolean;
-  onAnswer: (answer: string) => void;
+  onRespond: (response: LearnerResponse) => void;
   onInteracted: () => void;
 }
 
@@ -18,53 +23,90 @@ export function LessonInteraction({
   step,
   exercise,
   disabled,
-  onAnswer,
+  onRespond,
   onInteracted,
 }: LessonInteractionProps) {
-  const content = exercise?.payload ?? step.content;
-
   return (
     <div className="learning-interaction">
+      {step.interaction === "explanation" && <ExplanationScene step={step} />}
+      {step.interaction === "worked-example" && <WorkedExampleScene step={step} />}
       {step.interaction === "notice" && (
         <RevealScene step={step} onInteracted={onInteracted} />
       )}
       {step.interaction === "reflection" && (
         <RevealScene step={step} onInteracted={onInteracted} reflection />
       )}
-      {step.interaction === "touch-count" && (
+      {step.interaction === "touch-count" && !exercise && (
         <TouchCountScene step={step} onInteracted={onInteracted} />
       )}
       {step.interaction === "rearrange" && (
         <RearrangeScene step={step} onInteracted={onInteracted} />
       )}
-      {step.interaction === "part-whole-builder" && (
+      {step.interaction === "part-whole-builder" && !exercise && (
         <PartWholeBuilder step={step} onInteracted={onInteracted} />
       )}
       {step.interaction === "combine-groups" && (
         <CombineGroups step={step} onInteracted={onInteracted} />
       )}
-      {step.interaction === "select-answer" && (
+      {(step.interaction === "question" || step.interaction === "select-answer") && (
         <AssessmentScene step={step} exercise={exercise} />
       )}
-      {step.interaction === "teach-mascot" && (
-        <TeachMascotScene step={step} />
-      )}
+      {step.interaction === "teach-mascot" && <TeachMascotScene step={step} />}
 
-      {step.assessment && (
-        <div className="answer-grid" aria-label="Choose an answer">
-          {content.choices?.map((choice) => (
-            <button
-              className="answer-button"
-              disabled={disabled}
-              key={choice.value}
-              onClick={() => onAnswer(choice.value)}
-              type="button"
-            >
-              {choice.label}
-            </button>
-          ))}
+      {exercise && (
+        <ResponseControl
+          disabled={disabled}
+          exercise={exercise}
+          onRespond={onRespond}
+        />
+      )}
+    </div>
+  );
+}
+
+function ExplanationScene({ step }: { step: LessonStep }) {
+  const explanation = step.content.explanation;
+  return (
+    <div className="teaching-explanation">
+      <ContentScene step={step} content={step.content} />
+      {explanation && (
+        <div className="teaching-copy">
+          <p>{explanation.body}</p>
+          {explanation.expression && (
+            <MathExpression
+              expression={explanation.expression}
+              label={explanation.expression}
+            />
+          )}
+          {explanation.highlight && <strong>{explanation.highlight}</strong>}
         </div>
       )}
+    </div>
+  );
+}
+
+function WorkedExampleScene({ step }: { step: LessonStep }) {
+  const example = step.content.workedExample;
+  if (!example) return null;
+  return (
+    <div className="worked-example">
+      <ContentScene step={step} content={step.content} />
+      <div className="worked-example-copy">
+        <span className="worked-example-label">Worked example</span>
+        <p className="worked-example-problem">{example.problem}</p>
+        <ol>
+          {example.lines.map((line) => (
+            <li key={`${line.label}-${line.body}`}>
+              <span>{line.label}</span>
+              <p>{line.body}</p>
+              {line.expression && (
+                <MathExpression expression={line.expression} label={line.expression} />
+              )}
+            </li>
+          ))}
+        </ol>
+        {example.conclusion && <strong className="worked-example-conclusion">{example.conclusion}</strong>}
+      </div>
     </div>
   );
 }
@@ -144,9 +186,7 @@ function RearrangeScene({
   return (
     <div className="rearrange-scene">
       <ObjectGroup
-        arrangement={
-          moved ? step.content.alternateArrangement : step.content.arrangement
-        }
+        arrangement={moved ? step.content.alternateArrangement : step.content.arrangement}
         label={`${quantity} sparks in ${moved ? "the second" : "the first"} arrangement`}
         quantity={quantity}
       />
@@ -186,14 +226,8 @@ function PartWholeBuilder({
     <div className="part-whole-scene">
       <div className="whole-label"><span>Whole</span><strong>{total}</strong></div>
       <div className="part-grid">
-        <div className="part-card">
-          <span>Part</span><strong>{left}</strong>
-          <ObjectGroup quantity={left} label={`Left part: ${left}`} />
-        </div>
-        <div className="part-card">
-          <span>Part</span><strong>{right}</strong>
-          <ObjectGroup quantity={right} label={`Right part: ${right}`} tone="mint" />
-        </div>
+        <PartCard label="Part A" quantity={left} />
+        <PartCard label="Part B" quantity={right} tone="mint" />
       </div>
       <div className="move-controls" aria-label="Move sparks between parts">
         <button disabled={left <= 1} onClick={() => move(left - 1)} type="button">Move one right →</button>
@@ -250,6 +284,13 @@ function AssessmentScene({
   exercise: GeneratedExercise | null;
 }) {
   const content = exercise?.payload ?? step.content;
+  if (
+    exercise?.response.mode === "touch-sequence" ||
+    exercise?.response.mode === "ordered-sequence" ||
+    exercise?.response.mode === "part-whole-build"
+  ) {
+    return content.story ? <p className="story-card">{content.story}</p> : null;
+  }
   return <ContentScene step={step} content={content} exercise={exercise} assessed />;
 }
 
@@ -265,6 +306,264 @@ function TeachMascotScene({ step }: { step: LessonStep }) {
   );
 }
 
+function ResponseControl({
+  disabled,
+  exercise,
+  onRespond,
+}: {
+  disabled: boolean;
+  exercise: GeneratedExercise;
+  onRespond: (response: LearnerResponse) => void;
+}) {
+  switch (exercise.response.mode) {
+    case "choice":
+      return (
+        <div className="answer-grid" aria-label="Choose an answer">
+          {exercise.response.choices.map((choice) => (
+            <button
+              className="answer-button"
+              disabled={disabled}
+              key={choice.value}
+              onClick={() => onRespond({ mode: "choice", value: choice.value })}
+              type="button"
+            >
+              {choice.label}
+            </button>
+          ))}
+        </div>
+      );
+    case "numeric-input":
+      return (
+        <NumericResponseControl
+          disabled={disabled}
+          onRespond={onRespond}
+        />
+      );
+    case "touch-sequence":
+      return (
+        <TouchSequenceControl
+          disabled={disabled}
+          definition={exercise.response}
+          exercise={exercise}
+          onRespond={onRespond}
+        />
+      );
+    case "ordered-sequence":
+      return (
+        <OrderedSequenceControl
+          disabled={disabled}
+          definition={exercise.response}
+          onRespond={onRespond}
+        />
+      );
+    case "part-whole-build":
+      return (
+        <PartWholeResponseControl
+          disabled={disabled}
+          definition={exercise.response}
+          exercise={exercise}
+          onRespond={onRespond}
+        />
+      );
+  }
+}
+
+function NumericResponseControl({
+  disabled,
+  onRespond,
+}: {
+  disabled: boolean;
+  onRespond: (response: LearnerResponse) => void;
+}) {
+  const [value, setValue] = useState("");
+  function submit(): void {
+    if (value.trim()) onRespond({ mode: "numeric-input", value });
+  }
+  return (
+    <form
+      className="numeric-response"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      <label htmlFor="numeric-answer">Your answer</label>
+      <div>
+        <input
+          autoComplete="off"
+          disabled={disabled}
+          id="numeric-answer"
+          inputMode="decimal"
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              submit();
+            }
+          }}
+          onChange={(event) => setValue(event.target.value)}
+          pattern="[+-]?[0-9]*[.]?[0-9]*"
+          value={value}
+        />
+        <button className="button button-primary" disabled={disabled || !value.trim()} type="submit">
+          Check answer
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function TouchSequenceControl({
+  disabled,
+  definition,
+  exercise,
+  onRespond,
+}: {
+  disabled: boolean;
+  definition: Extract<GeneratedExercise["response"], { mode: "touch-sequence" }>;
+  exercise: GeneratedExercise;
+  onRespond: (response: LearnerResponse) => void;
+}) {
+  const [touchedIds, setTouchedIds] = useState<string[]>([]);
+  const touched = new Set(
+    touchedIds.map((id) => definition.targetIds.indexOf(id)),
+  );
+  function toggle(index: number): void {
+    const id = definition.targetIds[index]!;
+    setTouchedIds((current) =>
+      current.includes(id)
+        ? current.filter((candidate) => candidate !== id)
+        : [...current, id],
+    );
+  }
+  return (
+    <div className="touch-response">
+      <ObjectGroup
+        arrangement={exercise.payload.arrangement}
+        label={`${definition.targetIds.length} objects to count`}
+        {...(!disabled ? { onTouch: toggle } : {})}
+        quantity={definition.targetIds.length}
+        touched={touched}
+      />
+      <p className="count-readout" aria-live="polite">
+        <strong>{touchedIds.length}</strong> of {definition.targetIds.length} marked once
+      </p>
+      <button
+        className="button button-primary response-submit"
+        disabled={disabled || touchedIds.length === 0}
+        onClick={() => onRespond({ mode: "touch-sequence", touchedIds })}
+        type="button"
+      >
+        Check counting path
+      </button>
+    </div>
+  );
+}
+
+function OrderedSequenceControl({
+  disabled,
+  definition,
+  onRespond,
+}: {
+  disabled: boolean;
+  definition: Extract<GeneratedExercise["response"], { mode: "ordered-sequence" }>;
+  onRespond: (response: LearnerResponse) => void;
+}) {
+  const [values, setValues] = useState(definition.availableValues);
+  function move(index: number, offset: -1 | 1): void {
+    const target = index + offset;
+    if (target < 0 || target >= values.length) return;
+    setValues((current) => {
+      const next = [...current];
+      [next[index], next[target]] = [next[target]!, next[index]!];
+      return next;
+    });
+  }
+  return (
+    <div className="ordered-response">
+      <ol aria-label="Counting words to order">
+        {values.map((value, index) => (
+          <li key={value}>
+            <strong>{value}</strong>
+            <span>
+              <button aria-label={`Move ${value} earlier`} disabled={disabled || index === 0} onClick={() => move(index, -1)} type="button">←</button>
+              <button aria-label={`Move ${value} later`} disabled={disabled || index === values.length - 1} onClick={() => move(index, 1)} type="button">→</button>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <button
+        className="button button-primary response-submit"
+        disabled={disabled}
+        onClick={() => onRespond({ mode: "ordered-sequence", values })}
+        type="button"
+      >
+        Check sequence
+      </button>
+    </div>
+  );
+}
+
+function PartWholeResponseControl({
+  disabled,
+  definition,
+  exercise,
+  onRespond,
+}: {
+  disabled: boolean;
+  definition: Extract<GeneratedExercise["response"], { mode: "part-whole-build" }>;
+  exercise: GeneratedExercise;
+  onRespond: (response: LearnerResponse) => void;
+}) {
+  const whole = definition.whole;
+  const initialLeft = definition.requireDifferentFrom?.[0] ?? exercise.payload.groupA ?? 1;
+  const [partA, setPartA] = useState(initialLeft);
+  const partB = whole - partA;
+  return (
+    <div className="part-whole-response">
+      <div className="whole-label"><span>Whole to build</span><strong>{whole}</strong></div>
+      {definition.requireDifferentFrom && (
+        <p className="previous-decomposition">
+          Example already used: {definition.requireDifferentFrom[0]} and {definition.requireDifferentFrom[1]}
+        </p>
+      )}
+      <div className="part-grid">
+        <PartCard label="Part A" quantity={partA} />
+        <PartCard label="Part B" quantity={partB} tone="mint" />
+      </div>
+      <div className="move-controls" aria-label="Adjust the two parts">
+        <button disabled={disabled || partA <= definition.minimumPart} onClick={() => setPartA((value) => value - 1)} type="button">Move one to part B →</button>
+        <button disabled={disabled || partB <= definition.minimumPart} onClick={() => setPartA((value) => value + 1)} type="button">← Move one to part A</button>
+      </div>
+      <button
+        className="button button-primary response-submit"
+        disabled={disabled}
+        onClick={() => onRespond({ mode: "part-whole-build", partA, partB })}
+        type="button"
+      >
+        Check this build
+      </button>
+    </div>
+  );
+}
+
+function PartCard({
+  label,
+  quantity,
+  tone = "coral",
+}: {
+  label: string;
+  quantity: number;
+  tone?: "coral" | "mint";
+}) {
+  return (
+    <div className="part-card">
+      <span>{label}</span>
+      <strong>{quantity}</strong>
+      <ObjectGroup quantity={quantity} label={`${label}: ${quantity}`} tone={tone} />
+    </div>
+  );
+}
+
 function ContentScene({
   step,
   content,
@@ -276,30 +575,18 @@ function ContentScene({
   exercise?: GeneratedExercise | null;
   assessed?: boolean;
 }) {
-  const presentation = exercise
-    ? resolveExercisePresentation(exercise)
-    : null;
+  const presentation = exercise ? resolveExercisePresentation(exercise) : null;
 
   if (presentation?.showStoryOnly) {
     return <p className="story-card">{content.story ?? "Use the situation described in the question."}</p>;
   }
-
-  if (presentation?.showEquationOnly) {
-    return <p className="equation-card">{content.equation}</p>;
-  }
-
-  if (presentation?.showSequence) {
-    return <SequenceScene sequence={content.sequence ?? []} />;
-  }
-
+  if (presentation?.showEquationOnly) return <p className="equation-card">{content.equation}</p>;
+  if (presentation?.showSequence) return <SequenceScene sequence={content.sequence ?? []} />;
   if (presentation?.showPartWholeDiagram) {
     const findMissingPart = step.assessment?.generatorId === "part-whole-missing-part-v1";
     return (
       <div className="part-whole-scene part-whole-static">
-        <div className="whole-label">
-          <span>Whole</span>
-          <strong>{findMissingPart ? content.total : "?"}</strong>
-        </div>
+        <div className="whole-label"><span>Whole</span><strong>{findMissingPart ? content.total : "?"}</strong></div>
         <div className="part-grid">
           <div className="part-card"><span>Part</span><strong>{content.groupA}</strong></div>
           <div className="part-card"><span>Part</span><strong>{content.groupB}</strong></div>
@@ -307,23 +594,15 @@ function ContentScene({
       </div>
     );
   }
-
   if (presentation && !presentation.showConcreteObjects) {
     return <p className="no-visual-support">Use the information in the question. The complete object model is intentionally hidden.</p>;
   }
-
-  if (!exercise && content.story) {
-    return <p className="story-card">{content.story}</p>;
-  }
-
-  if (!exercise && content.sequence) {
-    return <SequenceScene sequence={content.sequence} />;
-  }
-
+  if (!exercise && content.story) return <p className="story-card">{content.story}</p>;
+  if (!exercise && content.sequence) return <SequenceScene sequence={content.sequence} />;
   if (
     content.groupA !== undefined &&
     content.total !== undefined &&
-    (!exercise && step.representation === "part-whole" ||
+    ((!exercise && step.representation === "part-whole") ||
       step.assessment?.generatorId === "part-whole-missing-part-v1")
   ) {
     const hideSecondPart = assessed && step.assessment?.generatorId === "part-whole-missing-part-v1";
@@ -337,7 +616,6 @@ function ContentScene({
       </div>
     );
   }
-
   if (content.groupA !== undefined && content.groupB !== undefined) {
     return (
       <div className="assessment-groups">
@@ -348,7 +626,6 @@ function ContentScene({
       </div>
     );
   }
-
   if (content.quantity !== undefined) {
     return (
       <ObjectGroup
@@ -358,7 +635,6 @@ function ContentScene({
       />
     );
   }
-
   if (content.equation) return <p className="equation-card">{content.equation}</p>;
   return null;
 }

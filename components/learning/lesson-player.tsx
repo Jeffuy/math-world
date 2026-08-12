@@ -8,12 +8,13 @@ import { MasteryMeter } from "@/components/progress/mastery-meter";
 import { seedSkillById, seedSkills } from "@/learning/curriculum/seed";
 import type {
   HintLevel,
+  LearnerResponse,
   LearnerProgress,
   LearningActivity,
   ValidationResult,
 } from "@/learning/domain/types";
 import { generateExerciseForStep } from "@/learning/exercises/generators";
-import { validateAnswer } from "@/learning/exercises/validation";
+import { validateResponse } from "@/learning/exercises/validation";
 import { seedLessonById, seedLessons } from "@/learning/lessons/seed";
 import {
   createInitialSkillState,
@@ -62,12 +63,23 @@ export function LessonPlayer() {
   const session = getLessonSession(progress, lesson.id, lesson.initialSeed);
   const isReview = activity.kind === "delayed-review";
   const isWaiting = activity.kind === "wait-for-review";
+  const isConsolidation = [
+    "independent-practice",
+    "transfer-practice",
+    "misconception-remediation",
+  ].includes(activity.kind);
   const stepIndex = Math.min(session.currentStepIndex, lesson.steps.length);
   const step = isReview
     ? lesson.reviewStep
     : isWaiting
       ? undefined
-      : lesson.steps[stepIndex];
+      : activity.kind === "independent-practice"
+        ? lesson.consolidationSteps.independentPractice
+        : activity.kind === "transfer-practice"
+          ? lesson.consolidationSteps.transferPractice
+          : activity.kind === "misconception-remediation"
+            ? lesson.consolidationSteps.misconceptionRemediation
+            : lesson.steps[stepIndex];
   const exercise = step?.assessment
     ? generateExerciseForStep(lesson, step, session.currentSeed)
     : null;
@@ -79,7 +91,7 @@ export function LessonPlayer() {
     progress.skillStates[skill.id] ?? createInitialSkillState(skill.id);
   const visibleStatus = masteryStatusAt(skillState, new Date());
   const misconception = getMisconception(result?.misconceptionId);
-  const lessonComplete = !isReview && !isWaiting && step === undefined;
+  const lessonComplete = !isReview && !isWaiting && !isConsolidation && step === undefined;
   const recommendedNow = selectNextActivity(
     seedSkills,
     seedLessons,
@@ -123,7 +135,7 @@ export function LessonPlayer() {
     focusHeading();
   }
 
-  function chooseAnswer(answer: string): void {
+  function submitResponse(response: LearnerResponse): void {
     if (
       !step?.assessment ||
       !exercise ||
@@ -132,7 +144,7 @@ export function LessonPlayer() {
       (isReview && result !== null)
     ) return;
 
-    const validation = validateAnswer(exercise, answer);
+    const validation = validateResponse(exercise, response);
     const attemptedAt = new Date().toISOString();
     const applied = applyExerciseAttempt({
       progress,
@@ -140,7 +152,7 @@ export function LessonPlayer() {
       initialSeed: lesson.initialSeed,
       exercise,
       skill,
-      answer,
+      response,
       validation,
       evidenceType: step.assessment.evidenceType,
       representation: step.representation,
@@ -157,7 +169,21 @@ export function LessonPlayer() {
   function continueLesson(): void {
     if (!step || isReview) return;
     if (step.assessment && !exerciseCompleted && !result?.isCorrect) return;
-    if (!step.assessment && !interactionReady) return;
+    const passiveTeaching = ["explanation", "worked-example"].includes(
+      step.interaction,
+    );
+    if (!step.assessment && !passiveTeaching && !interactionReady) return;
+
+    if (isConsolidation && exercise) {
+      const advanced = advanceCompletedExercise(
+        progress,
+        lesson.id,
+        lesson.initialSeed,
+        exercise.id,
+      );
+      moveToRecommended({ ...advanced, updatedAt: new Date().toISOString() });
+      return;
+    }
 
     const completed = completeLessonStep(
       progress,
@@ -183,40 +209,49 @@ export function LessonPlayer() {
           lesson.initialSeed,
           exercise.id,
         )
-      : restartLessonJourney(
-          retireAttemptedExercise(
-            progress,
-            lesson.id,
-            lesson.initialSeed,
-            exercise.id,
-          ),
+      : retireAttemptedExercise(
+          progress,
           lesson.id,
           lesson.initialSeed,
+          exercise.id,
         );
     moveToRecommended({ ...afterReview, updatedAt: new Date().toISOString() });
   }
 
   function continueAfterJourney(): void {
-    let nextProgress = progress;
-    const next = selectNextActivity(seedSkills, seedLessons, nextProgress, new Date());
-    if (next?.lessonId === lesson.id && next.kind !== "wait-for-review") {
-      nextProgress = restartLessonJourney(
-        nextProgress,
-        lesson.id,
-        lesson.initialSeed,
-      );
-    }
-    moveToRecommended({ ...nextProgress, updatedAt: new Date().toISOString() });
+    moveToRecommended({ ...progress, updatedAt: new Date().toISOString() });
   }
 
   function moveToRecommended(nextProgress: LearnerProgress): void {
-    persist(nextProgress);
-    const next = selectNextActivity(
+    let preparedProgress = nextProgress;
+    let next = selectNextActivity(
       seedSkills,
       seedLessons,
-      nextProgress,
+      preparedProgress,
       new Date(),
     );
+    if (next?.kind === "start") {
+      const nextLesson = seedLessonById.get(next.lessonId)!;
+      const nextSession = getLessonSession(
+        preparedProgress,
+        nextLesson.id,
+        nextLesson.initialSeed,
+      );
+      if (nextSession.currentStepIndex >= nextLesson.steps.length) {
+        preparedProgress = restartLessonJourney(
+          preparedProgress,
+          nextLesson.id,
+          nextLesson.initialSeed,
+        );
+        next = selectNextActivity(
+          seedSkills,
+          seedLessons,
+          preparedProgress,
+          new Date(),
+        );
+      }
+    }
+    persist(preparedProgress);
     if (next) setActivity(next);
     resetStepView();
     focusHeading();
@@ -238,7 +273,7 @@ export function LessonPlayer() {
     setHintLevel((current) => current + 1);
   }
 
-  const progressPercentage = isReview || isWaiting
+  const progressPercentage = isReview || isWaiting || isConsolidation
     ? 100
     : Math.round((stepIndex / lesson.steps.length) * 100);
 
@@ -314,7 +349,7 @@ export function LessonPlayer() {
 
         <section className="exercise-card" aria-labelledby="lesson-step-heading">
           <div className="exercise-meta">
-            <span>{isReview ? "Delayed review" : isWaiting ? "Review scheduled" : lessonComplete ? "Journey complete" : `${step?.phase ?? "learning"} · step ${stepIndex + 1} of ${lesson.steps.length}`}</span>
+            <span>{isReview ? "Delayed review" : isWaiting ? "Review scheduled" : isConsolidation ? "Targeted consolidation" : lessonComplete ? "Teaching journey complete" : `${step?.phase ?? "learning"} · step ${stepIndex + 1} of ${lesson.steps.length}`}</span>
             <span>{progressPercentage}% of this journey</span>
           </div>
           <div className="exercise-rule" aria-hidden="true"><span style={{ width: `${progressPercentage}%` }} /></div>
@@ -342,14 +377,14 @@ export function LessonPlayer() {
                 key={`${lesson.id}:${step.id}`}
                 transition={{ duration: 0.2 }}
               >
-                <p className="exercise-overline">{isReview ? "Check what stayed" : phaseLabel(step.phase)}</p>
+                <p className="exercise-overline">{isReview ? "Check what stayed" : purposeLabel(step.purpose)}</p>
                 <h2 id="lesson-step-heading" ref={headingRef} tabIndex={-1}>{step.title}</h2>
                 <p className="step-prompt">{exercise?.prompt ?? step.prompt}</p>
                 <p className="step-guidance">{step.guidance}</p>
                 <LessonInteraction
                   disabled={exerciseCompleted || Boolean(result?.isCorrect) || (isReview && result !== null)}
                   exercise={exercise}
-                  onAnswer={chooseAnswer}
+                  onRespond={submitResponse}
                   onInteracted={() => setInteractionReady(true)}
                   step={step}
                 />
@@ -382,7 +417,12 @@ export function LessonPlayer() {
                       <strong>{result.isCorrect ? "That idea holds." : misconception?.title ?? "Try another look."}</strong>
                       <p>{result.feedback}</p>
                       {result.isCorrect && !lastEvidenceAccepted && (
-                        <p className="remediation-copy"><b>Exploration note:</b> This answer counts as effort, but learning progress waits for the prerequisite ideas.</p>
+                        <p className="remediation-copy">
+                          <b>Evidence note:</b>{" "}
+                          {exercise?.evidenceQuality === "supporting"
+                            ? "This supporting response counts as effort, but it does not add new mastery evidence."
+                            : "This direct response is saved as effort, but it cannot update mastery in the current learning context."}
+                        </p>
                       )}
                       {!result.isCorrect && misconception && (
                         <p className="remediation-copy"><b>Try this:</b> {misconception.remediation}</p>
@@ -403,9 +443,9 @@ export function LessonPlayer() {
                     {result?.isCorrect || exerciseCompleted ? "Continue learning" : "Rebuild this idea"} <span aria-hidden="true">→</span>
                   </button>
                 )}
-                {!isReview && (result?.isCorrect || exerciseCompleted || (!step.assessment && interactionReady)) && (
+                {!isReview && (result?.isCorrect || exerciseCompleted || (!step.assessment && (interactionReady || ["explanation", "worked-example"].includes(step.interaction)))) && (
                   <button className="button button-primary" onClick={continueLesson} type="button">
-                    Next idea <span aria-hidden="true">→</span>
+                    {isConsolidation ? "Next useful activity" : "Next idea"} <span aria-hidden="true">→</span>
                   </button>
                 )}
               </div>
@@ -464,12 +504,16 @@ function activityKicker(activity: LearningActivity): string {
   if (activity.kind === "delayed-review") return "Review ready";
   if (activity.kind === "explore") return "Exploration mode";
   if (activity.kind === "wait-for-review") return "Good stopping point";
+  if (["independent-practice", "transfer-practice", "misconception-remediation"].includes(activity.kind)) return "Targeted consolidation";
   return "Continue learning";
 }
 
 function activityHeading(activity: LearningActivity, lessonTitle: string): string {
   if (activity.kind === "delayed-review") return `Remember ${lessonTitle.toLowerCase()}?`;
   if (activity.kind === "wait-for-review") return "You have done the useful work for now.";
+  if (activity.kind === "independent-practice") return `Use ${lessonTitle.toLowerCase()} independently`;
+  if (activity.kind === "transfer-practice") return `Use ${lessonTitle.toLowerCase()} somewhere new`;
+  if (activity.kind === "misconception-remediation") return `Rebuild one part of ${lessonTitle.toLowerCase()}`;
   return lessonTitle;
 }
 
@@ -483,6 +527,9 @@ function nextActionLabel(activity: LearningActivity): string {
   if (activity.kind === "delayed-review") return "Complete the ready review";
   if (activity.kind === "strengthen-foundation") return "Strengthen this foundation";
   if (activity.kind === "continue") return "Continue this idea";
+  if (activity.kind === "independent-practice") return "Try one independent challenge";
+  if (activity.kind === "transfer-practice") return "Try one transfer challenge";
+  if (activity.kind === "misconception-remediation") return "Repair the misconception";
   if (activity.kind === "wait-for-review") return "See the review plan";
   return "Begin the next idea";
 }
@@ -491,17 +538,15 @@ function formatReviewDate(value: string): string {
   return new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(value));
 }
 
-function phaseLabel(phase: string): string {
+function purposeLabel(purpose: string): string {
   const labels: Record<string, string> = {
-    see: "See the idea",
-    touch: "Touch and change it",
+    teach: "Learn the idea",
     discover: "Discover what stays true",
-    guided: "Practice with support",
-    independent: "Try it independently",
-    explain: "Explain the thinking",
-    transfer: "Use it somewhere new",
+    practise: "Practice with support",
+    assess: "Show your understanding",
+    remediate: "Repair the idea",
+    reflect: "Reflect on the relationship",
     review: "Reflect and review",
-    master: "Build mastery",
   };
-  return labels[phase] ?? phase;
+  return labels[purpose] ?? purpose;
 }

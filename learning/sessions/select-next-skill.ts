@@ -39,26 +39,6 @@ export function selectNextActivity(
     }
   }
 
-  const blockingSkill = releasedSkills.find((skill) => {
-    const state = progress.skillStates[skill.id];
-    return (
-      state?.status === "learning" &&
-      releasedSkills.some((candidate) =>
-        candidate.prerequisites.some(
-          (prerequisite) => prerequisite.skillId === skill.id,
-        ),
-      )
-    );
-  });
-  if (blockingSkill) {
-    return {
-      kind: "strengthen-foundation",
-      skillId: blockingSkill.id,
-      lessonId: lessonBySkillId.get(blockingSkill.id)!.id,
-      reason: "Strengthening this foundation will open the next connected idea.",
-    };
-  }
-
   const activeLesson = lessons.find((lesson) => {
     const lessonSkill = releasedSkills.find(
       (skill) => skill.id === lesson.skillId,
@@ -72,7 +52,8 @@ export function selectNextActivity(
     const state = progress.skillStates[lesson.skillId];
     const session = progress.lessonSessions[lesson.id];
     return (
-      state?.status === "learning" ||
+      (state?.status === "learning" &&
+        (session === undefined || session.currentStepIndex < lesson.steps.length)) ||
       (session !== undefined &&
         session.currentStepIndex > 0 &&
         session.currentStepIndex < lesson.steps.length)
@@ -84,6 +65,81 @@ export function selectNextActivity(
       skillId: activeLesson.skillId,
       lessonId: activeLesson.id,
       reason: "Continue from the idea you were already building.",
+    };
+  }
+
+  for (const skill of releasedSkills) {
+    const lesson = lessonBySkillId.get(skill.id)!;
+    const state = progress.skillStates[skill.id];
+    const session = progress.lessonSessions[lesson.id];
+    if (
+      !state ||
+      state.status !== "learning" ||
+      !session ||
+      session.currentStepIndex < lesson.steps.length ||
+      !arePrerequisitesMet(skill, progress.skillStates)
+    ) {
+      continue;
+    }
+
+    const repeatedMisconception = findRepeatedMisconception(
+      progress,
+      skill.id,
+    );
+    if (
+      repeatedMisconception &&
+      lesson.consolidationSteps.misconceptionRemediation
+    ) {
+      return {
+        kind: "misconception-remediation",
+        skillId: skill.id,
+        lessonId: lesson.id,
+        reason: "A short repair targets the pattern behind recent mistakes.",
+      };
+    }
+    if (
+      state.evidenceByType.independent.successfulAttempts <
+      skill.mastery.minimumIndependentSuccesses
+    ) {
+      return {
+        kind: "independent-practice",
+        skillId: skill.id,
+        lessonId: lesson.id,
+        reason: "One focused challenge can supply the independent evidence still needed.",
+      };
+    }
+    if (
+      state.evidenceByType.transfer.successfulAttempts <
+      skill.mastery.minimumTransferSuccesses
+    ) {
+      return {
+        kind: "transfer-practice",
+        skillId: skill.id,
+        lessonId: lesson.id,
+        reason: "Use the idea in a new representation or context instead of replaying the tutorial.",
+      };
+    }
+    return {
+      kind: "independent-practice",
+      skillId: skill.id,
+      lessonId: lesson.id,
+      reason: "A fresh focused example can strengthen the remaining evidence without repeating the teaching journey.",
+    };
+  }
+
+  const learningSkill = releasedSkills.find((skill) => {
+    const state = progress.skillStates[skill.id];
+    return (
+      state?.status === "learning" &&
+      arePrerequisitesMet(skill, progress.skillStates)
+    );
+  });
+  if (learningSkill) {
+    return {
+      kind: "strengthen-foundation",
+      skillId: learningSkill.id,
+      lessonId: lessonBySkillId.get(learningSkill.id)!.id,
+      reason: "Continue the teaching journey for this foundation.",
     };
   }
 
@@ -131,6 +187,26 @@ export function selectNextActivity(
         lessonId: waiting.lesson.id,
         reason: "You have shown proficiency. A later review will check retention.",
       }
+    : null;
+}
+
+export function findRepeatedMisconception(
+  progress: LearnerProgress,
+  skillId: string,
+): string | null {
+  const recent = progress.attempts
+    .filter((candidate) => candidate.skillId === skillId)
+    .slice(-2);
+  if (
+    recent.length !== 2 ||
+    recent.some((attempt) => attempt.validation.isCorrect)
+  ) {
+    return null;
+  }
+  const [first, second] = recent;
+  return first?.validation.misconceptionId &&
+    first.validation.misconceptionId === second?.validation.misconceptionId
+    ? first.validation.misconceptionId
     : null;
 }
 

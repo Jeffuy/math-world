@@ -9,10 +9,10 @@ The landing route remains server-rendered except for one isolated, state-only qu
 ## Boundaries
 
 ```text
-learning/domain          shared contracts
+learning/domain          shared contracts and typed learner-response unions
 learning/curriculum      concept graph and prerequisite validation
 learning/lessons         data-defined teaching sequences and lesson validation
-learning/exercises       deterministic generator registry and answer validation
+learning/exercises       deterministic generator registry and response validation
 learning/misconceptions  diagnosis and targeted remediation catalogue
 learning/mastery         evidence weights, gates, and review state
 learning/sessions        step cursor and exercise-instance lifecycle
@@ -33,24 +33,25 @@ Dependencies point from presentation into learning modules, never the reverse. D
 
 1. `/learn` selects one next activity: due review, blocking foundation, active journey, or ready new concept. The lesson library is secondary exploration.
 2. The client loads and validates schema-versioned guest progress.
-3. The stored lesson cursor selects a step; an assessed step uses the stored deterministic seed.
-4. The generic interaction renderer presents the step’s representation, support profile, and interaction kind.
-5. Presentation-agnostic validation returns correctness, feedback, and an optional misconception ID.
+3. The stored lesson cursor selects a teaching step, consolidation step, or review step; an assessed step uses the stored deterministic seed.
+4. The generic interaction renderer presents the step’s purpose, representation, support profile, teaching display, and response mode.
+5. React collects a typed learner response. Presentation-agnostic validation returns correctness, structured normalisation, targeted feedback, and an optional misconception ID.
 6. The session domain rejects stale or completed exercise replays.
 7. XP is bounded per exercise; mastery accepts evidence only when prerequisites and transfer-profile rules are satisfied.
 8. The completed step and next seed are persisted before the next step is shown.
-9. Immediate evidence may establish proficiency and schedule review; only a due delayed review can establish retained mastery.
-10. The UI looks up targeted remediation and renders the result without deciding correctness or evidence weight.
+9. Direct immediate evidence may establish proficiency and schedule review; teaching completion or supporting recognition alone cannot.
+10. Missing evidence selects a focused consolidation step without resetting the teaching journey. Only a due delayed review can establish retained mastery.
+11. The UI looks up targeted remediation and renders the result without deciding correctness or evidence weight.
 
 ## Registries and validation
 
-The generator registry supports subitised collections, one-to-one collections, counting-word sequences, cardinality collections, missing part-whole quantities, addition by combining, and static conceptual choices. Lesson validation ensures an authored assessment can be dispatched before it reaches the UI and rejects dishonest transfer or retained-review profiles.
+The generator registry supports subitised collections, one-to-one collections, counting-word sequences, cardinality collections, missing and constructed part-whole quantities, addition by combining, and static conceptual choices. A generated task contains a discriminated response definition rather than one universal expected string. Lesson validation ensures an authored assessment can be dispatched before it reaches the UI and rejects incompatible controls, supporting evidence used as a mastery gate, and dishonest transfer or retained-review profiles.
 
-Interaction kinds are a deliberately small renderer vocabulary: notice, touch-count, rearrange, part-whole builder, combine groups, answer selection, teach the mascot, and reflection. New lesson data should reuse these before a new interaction primitive is added.
+Interaction kinds are a deliberately small renderer vocabulary: explanation, worked example, notice, touch-count, rearrange, part-whole builder, combine groups, question, teach the mascot, and reflection. Response controls are separately selected from `choice`, `numeric-input`, `touch-sequence`, `ordered-sequence`, and `part-whole-build`. New lesson data should reuse these before a new primitive is added.
 
 ## Persistence
 
-Guest progress schema version 4 adds explicit proficiency and retained-mastery timestamps to the existing lesson cursors and typed evidence metadata. Runtime validators distrust parsed storage and migrate valid version-one, version-two, and version-three records conservatively. Storage accepts a narrow `Storage` interface so migration and fallback remain testable without a browser.
+Guest progress schema version 5 adds discriminated learner responses and evidence quality to explicit proficiency, retained-mastery, lesson-cursor, and evidence metadata. Runtime validators distrust parsed storage and migrate valid version-one through version-four records conservatively. Temporary input and manipulation state is not persisted; completed attempts and the deterministic exercise cursor are sufficient for safe resumption. Storage accepts a narrow `Storage` interface so migration and fallback remain testable without a browser.
 
 ## Intentional limitations
 

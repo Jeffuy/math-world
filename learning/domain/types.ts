@@ -57,15 +57,36 @@ export type LessonPhase =
   | "review"
   | "master";
 
+export type LessonStepPurpose =
+  | "teach"
+  | "discover"
+  | "practise"
+  | "assess"
+  | "remediate"
+  | "reflect"
+  | "review";
+
 export type LessonInteractionKind =
+  | "explanation"
+  | "worked-example"
   | "notice"
   | "touch-count"
   | "rearrange"
   | "part-whole-builder"
   | "combine-groups"
+  | "question"
   | "select-answer"
   | "teach-mascot"
   | "reflection";
+
+export type ResponseMode =
+  | "choice"
+  | "numeric-input"
+  | "touch-sequence"
+  | "ordered-sequence"
+  | "part-whole-build";
+
+export type EvidenceQuality = "supporting" | "direct";
 
 export interface DifficultyProfile {
   quantityRange: { min: number; max: number };
@@ -86,6 +107,24 @@ export interface LessonChoice {
   label: string;
 }
 
+export interface TeachingExplanation {
+  body: string;
+  highlight?: string;
+  expression?: string;
+}
+
+export interface WorkedExampleLine {
+  label: string;
+  body: string;
+  expression?: string;
+}
+
+export interface WorkedExample {
+  problem: string;
+  lines: WorkedExampleLine[];
+  conclusion?: string;
+}
+
 export interface LessonStepContent {
   quantity?: number;
   groupA?: number;
@@ -99,11 +138,16 @@ export interface LessonStepContent {
   expectedAnswer?: string;
   reveal?: string;
   sequence?: string[];
+  explanation?: TeachingExplanation;
+  workedExample?: WorkedExample;
+  requireDifferentDecomposition?: boolean;
 }
 
 export interface StepAssessment {
   generatorId: string;
+  responseMode: ResponseMode;
   evidenceType: MasteryEvidenceType;
+  evidenceQuality: EvidenceQuality;
   difficulty: DifficultyProfile;
   correctFeedback: string;
   retryFeedback: string;
@@ -113,6 +157,7 @@ export interface StepAssessment {
 export interface LessonStep {
   id: string;
   phase: LessonPhase;
+  purpose: LessonStepPurpose;
   title: string;
   prompt: string;
   guidance: string;
@@ -132,22 +177,69 @@ export interface Lesson {
   objective: string;
   initialSeed: number;
   steps: LessonStep[];
+  consolidationSteps: {
+    independentPractice: LessonStep;
+    transferPractice: LessonStep;
+    misconceptionRemediation?: LessonStep;
+  };
   reviewStep: LessonStep;
 }
 
-export type ExerciseKind = "select-number" | "select-statement";
+export interface ChoiceResponseDefinition {
+  mode: "choice";
+  choices: LessonChoice[];
+  expectedValue: string;
+}
+
+export interface NumericResponseDefinition {
+  mode: "numeric-input";
+  expectedValue: number;
+  allowEquivalentDecimal: boolean;
+}
+
+export interface TouchSequenceResponseDefinition {
+  mode: "touch-sequence";
+  targetIds: string[];
+}
+
+export interface OrderedSequenceResponseDefinition {
+  mode: "ordered-sequence";
+  availableValues: string[];
+  expectedSequence: string[];
+}
+
+export interface PartWholeResponseDefinition {
+  mode: "part-whole-build";
+  whole: number;
+  minimumPart: number;
+  requireDifferentFrom?: [number, number];
+}
+
+export type ResponseDefinition =
+  | ChoiceResponseDefinition
+  | NumericResponseDefinition
+  | TouchSequenceResponseDefinition
+  | OrderedSequenceResponseDefinition
+  | PartWholeResponseDefinition;
+
+export type LearnerResponse =
+  | { mode: "choice"; value: string }
+  | { mode: "numeric-input"; value: string }
+  | { mode: "touch-sequence"; touchedIds: string[] }
+  | { mode: "ordered-sequence"; values: string[] }
+  | { mode: "part-whole-build"; partA: number; partB: number };
 
 export interface GeneratedExercise {
   id: string;
   stepId: string;
   skillId: string;
-  kind: ExerciseKind;
   prompt: string;
   seed: number;
   representation: RepresentationKind;
   difficulty: DifficultyProfile;
   payload: LessonStepContent;
-  expectedAnswer: string;
+  response: ResponseDefinition;
+  evidenceQuality: EvidenceQuality;
   correctFeedback: string;
   retryFeedback: string;
   misconceptionId?: string;
@@ -155,9 +247,21 @@ export interface GeneratedExercise {
 
 export interface ValidationResult {
   isCorrect: boolean;
-  normalizedAnswer: string;
-  expectedAnswer: string;
+  normalizedResponse: LearnerResponse | null;
   feedback: string;
+  issue?:
+    | "empty"
+    | "too-small"
+    | "too-large"
+    | "skipped-object"
+    | "repeated-object"
+    | "unexpected-object"
+    | "missing-item"
+    | "repeated-item"
+    | "wrong-order"
+    | "invalid-total"
+    | "duplicate-decomposition"
+    | "invalid-response";
   misconceptionId?: string;
 }
 
@@ -165,9 +269,10 @@ export interface Attempt {
   id: string;
   exerciseId: string;
   skillId: string;
-  answer: string;
+  response: LearnerResponse;
   validation: ValidationResult;
   evidenceType: MasteryEvidenceType;
+  evidenceQuality: EvidenceQuality;
   representation: RepresentationKind;
   hintsUsed: number;
   strongestHintLevel: 0 | HintLevel;
@@ -220,7 +325,7 @@ export interface SkillState {
 }
 
 export interface LearnerProgress {
-  schemaVersion: 4;
+  schemaVersion: 5;
   learnerId: string;
   totalXp: number;
   currentStreak: number;
@@ -235,6 +340,9 @@ export type LearningActivityKind =
   | "start"
   | "continue"
   | "strengthen-foundation"
+  | "independent-practice"
+  | "transfer-practice"
+  | "misconception-remediation"
   | "delayed-review"
   | "explore"
   | "wait-for-review";

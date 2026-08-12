@@ -17,6 +17,8 @@ Mathworld should feel warm, intelligent, and quietly playful—closer to a thoug
 - Lead `/learn` with one recommended action and its reason. Keep the full lesson library behind a secondary exploration control.
 - Explain learning progress with three learner-facing milestones: use it independently, use it somewhere new, and remember it later. Keep raw evidence counters internal.
 - Motion may reveal a new state or mathematical transformation; it must not be required to infer the mathematics.
+- Teaching explanations and worked examples remain concise, use one highlighted relationship, and expose no fake answer control.
+- Numeric production preserves the entered value after feedback. Construction tasks preserve the current arrangement so the learner can revise it.
 
 ## Representations
 
@@ -37,3 +39,5 @@ Design from narrow screens outward. Lesson selection stacks, context moves above
 Use semantic headings, landmarks, buttons, lists, progressbar semantics, visible keyboard focus, useful labels for quantity groups, pressed state for counted objects, and polite live feedback. Colour may reinforce state but must not be its only signal.
 
 CSS honours `prefers-reduced-motion`; Motion components use `useReducedMotion`. Reduced motion removes transitions without hiding changes of mathematical state. User-facing language is currently English.
+
+Numeric input uses a labelled native input, decimal keyboard hint, visible focus, and Enter submission. Touch-sequence targets expose counted state and can be toggled to revise. Ordered sequences use labelled earlier/later buttons instead of requiring drag. Part-whole builds use large move controls. All response modes retain practical 44-pixel targets on narrow screens.

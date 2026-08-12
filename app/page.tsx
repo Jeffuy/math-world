@@ -8,7 +8,7 @@ const learningIdeas = [
   {
     number: "01",
     title: "See the idea",
-    copy: "Play with quantities, patterns, and diagrams before memorising a rule.",
+    copy: "Notice quantities, patterns, and diagrams before memorising a rule.",
   },
   {
     number: "02",

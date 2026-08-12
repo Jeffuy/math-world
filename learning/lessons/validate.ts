@@ -27,7 +27,14 @@ export function validateLessons(
     if (lesson.steps.length === 0) errors.push(`${lesson.id} has no steps`);
 
     const stepIds = new Set<string>();
-    const allSteps = [...lesson.steps, lesson.reviewStep];
+    const consolidationSteps = [
+      lesson.consolidationSteps.independentPractice,
+      lesson.consolidationSteps.transferPractice,
+      ...(lesson.consolidationSteps.misconceptionRemediation
+        ? [lesson.consolidationSteps.misconceptionRemediation]
+        : []),
+    ];
+    const allSteps = [...lesson.steps, ...consolidationSteps, lesson.reviewStep];
     for (const step of allSteps) {
       if (stepIds.has(step.id)) errors.push(`${lesson.id} repeats step ${step.id}`);
       stepIds.add(step.id);
@@ -44,7 +51,15 @@ export function validateLessons(
         }
       }
 
-      if (!step.assessment) continue;
+      if (!step.assessment) {
+        if (["assess", "remediate", "review"].includes(step.purpose)) {
+          errors.push(`${step.id} has ${step.purpose} purpose without an assessment`);
+        }
+        continue;
+      }
+      if (step.purpose === "teach") {
+        errors.push(`${step.id} cannot assess during an explicit teaching step`);
+      }
       if (!isRegisteredGeneratorId(step.assessment.generatorId)) {
         errors.push(`${step.id} uses unknown generator ${step.assessment.generatorId}`);
       }
@@ -53,6 +68,19 @@ export function validateLessons(
         (!step.content.expectedAnswer || !step.content.choices?.length)
       ) {
         errors.push(`${step.id} needs choices and an expected answer`);
+      }
+      if (!isResponseCompatible(step)) {
+        errors.push(
+          `${step.id} cannot use ${step.assessment.responseMode} with ${step.assessment.generatorId} and ${step.interaction}`,
+        );
+      }
+      if (
+        ["independent", "transfer", "delayed-review"].includes(
+          step.assessment.evidenceType,
+        ) &&
+        step.assessment.evidenceQuality !== "direct"
+      ) {
+        errors.push(`${step.id} needs direct evidence for its mastery gate`);
       }
       if (
         step.assessment.misconceptionId &&
@@ -91,6 +119,19 @@ export function validateLessons(
       errors.push(`${lesson.reviewStep.id} must produce delayed-review evidence`);
     }
 
+    if (
+      lesson.consolidationSteps.independentPractice.assessment?.evidenceType !==
+      "independent"
+    ) {
+      errors.push(`${lesson.id} needs independent consolidation evidence`);
+    }
+    if (
+      lesson.consolidationSteps.transferPractice.assessment?.evidenceType !==
+      "transfer"
+    ) {
+      errors.push(`${lesson.id} needs transfer consolidation evidence`);
+    }
+
     const ordinaryRepresentations = new Set(
       lesson.steps
         .filter((step) => step.assessment?.evidenceType === "independent")
@@ -102,4 +143,30 @@ export function validateLessons(
   }
 
   return { isValid: errors.length === 0, errors };
+}
+
+function isResponseCompatible(step: Lesson["steps"][number]): boolean {
+  const assessment = step.assessment!;
+  const generatorModes: Record<string, string[]> = {
+    "static-choice-v1": ["choice"],
+    "subitizing-collection-v1": ["choice", "numeric-input"],
+    "one-to-one-collection-v1": ["choice", "numeric-input", "touch-sequence"],
+    "cardinality-collection-v1": ["choice", "numeric-input", "touch-sequence"],
+    "counting-sequence-v1": ["choice", "ordered-sequence"],
+    "part-whole-missing-part-v1": ["choice", "numeric-input"],
+    "part-whole-build-v1": ["part-whole-build"],
+    "addition-combining-v1": ["choice", "numeric-input"],
+  };
+  const interactionModes: Record<string, string[]> = {
+    choice: ["question", "select-answer", "teach-mascot", "rearrange"],
+    "numeric-input": ["question"],
+    "touch-sequence": ["question", "touch-count"],
+    "ordered-sequence": ["question"],
+    "part-whole-build": ["question", "part-whole-builder"],
+  };
+  return (
+    generatorModes[assessment.generatorId]?.includes(assessment.responseMode) ===
+      true &&
+    interactionModes[assessment.responseMode]?.includes(step.interaction) === true
+  );
 }

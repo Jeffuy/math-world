@@ -7,6 +7,12 @@ export function isEvidenceProfileEligible(
   exercise: GeneratedExercise,
   evidenceType: MasteryEvidenceType,
 ): boolean {
+  if (
+    ["independent", "transfer", "delayed-review"].includes(evidenceType) &&
+    exercise.evidenceQuality !== "direct"
+  ) {
+    return false;
+  }
   if (evidenceType !== "transfer" && evidenceType !== "delayed-review") {
     return true;
   }

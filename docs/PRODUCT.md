@@ -23,6 +23,8 @@ Playfulness should lower anxiety and invite experimentation. It must never repla
 13. The experience is mobile-first, keyboard-operable, and reduced-motion aware.
 14. Visitors can experience mathematics before creating an account.
 15. The current product is local-first and has no authentication, backend learner service, runtime AI, database, or deployment configuration.
+16. Teaching, practice, assessment, consolidation, and delayed review are distinct product moments. A screen may teach without asking a fake question.
+17. Evidence should come from the learner behaviour that demonstrates the concept: touching each object once, constructing an order, building parts, or producing a number when those are the intended capabilities.
 
 ## Current foundation
 
@@ -30,11 +32,11 @@ The current foundation includes:
 
 - a 23-concept prerequisite graph spanning quantity, numerals, part-whole reasoning, early operations, and place-value foundations;
 - six complete journeys at `/learn`: three parallel counting foundations, cardinality, composing/decomposing quantities, and addition as combining;
-- reusable object, rearrangement, touch-count, part-whole, group-combining, choice, reflection, and teach-the-mascot interactions;
-- data-defined lesson phases, representations, difficulty, evidence, progressive hints, and misconception targets;
+- reusable explanation, worked-example, object, rearrangement, touch-count, ordered-sequence, part-whole, group-combining, numeric-input, choice, reflection, and teach-the-mascot interactions;
+- data-defined teaching purposes, representations, response modes, difficulty, evidence quality, progressive hints, and misconception targets;
 - deterministic assessed exercises, device-local progress, and separate effort and mastery systems.
 
-`/learn` opens on one recommended activity rather than a course catalogue. Due retention checks come first, unfinished prerequisite work comes next, and new concepts open only when their foundations are proficient. The lesson library remains available as secondary exploration; exploring a blocked concept may earn effort XP but cannot create mastery evidence.
+`/learn` opens on one recommended activity rather than a course catalogue. Due retention checks come first, unfinished teaching comes next, and new concepts open only when their foundations are proficient. After a teaching journey, deterministic consolidation requests only the missing independent, transfer, or misconception-recovery evidence instead of replaying the tutorial. The lesson library remains secondary exploration; exploring a blocked concept may earn effort XP but cannot create mastery evidence.
 
 The concept map is broader than the released lesson library on purpose. It establishes prerequisite structure without pretending that the unreleased concepts already have teaching content.
 
