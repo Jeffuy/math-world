@@ -29,4 +29,6 @@ Formal terminology is optional detail at foundation level, not a reading gate.
 
 `learning/language/validation.ts` provides lightweight safeguards. Visual and minimal steps reject known internal or unnecessarily formal phrases such as `mastery evidence`, `response mode`, `prerequisite graph`, `coordinate touching`, and `one-to-one correspondence`. It also guards unusually long prompts and guidance.
 
-This is not a readability score and must not become a brittle vocabulary ban. Contributors should still review every learner-facing sentence in context, including hints, feedback, choices, explanations, and worked examples.
+The same module exports a narrower beginner-UI terminology list. Static tests scan learner-facing React files, including placement, the lesson player and library, brief-visual support, progress, feedback, completion, and route copy. This catches product-system phrases such as `direct evidence`, `provisional proficiency`, and `targeted consolidation` without banning legitimate mathematical terminology in advanced content or developer documentation.
+
+This is not a readability score and must not become a brittle vocabulary ban. Contributors should still review every learner-facing sentence in context, including hints, feedback, choices, explanations, worked examples, buttons, waiting states, completion states, and progress summaries.

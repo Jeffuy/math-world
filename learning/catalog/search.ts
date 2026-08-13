@@ -18,7 +18,7 @@ function searchScore(node: CurriculumNode, terms: string[]): number {
   const formal = normalize(node.formalTitle ?? "");
   const aliases = normalize(node.aliases.join(" "));
   const academic = normalize(node.academicKeywords.join(" "));
-  const description = normalize(node.shortDescription);
+  const description = normalize(node.shortDescription ?? "");
   if (!terms.every((term) => containsTerm(`${title} ${formal} ${aliases} ${academic} ${description}`, term))) return 0;
   return terms.reduce((score, term) =>
     score + (containsTerm(title, term) ? 10 : 0) + (containsTerm(formal, term) ? 8 : 0) +

@@ -39,7 +39,7 @@ export default function Home() {
             <div className="eyebrow"><span aria-hidden="true">✦</span> Built for understanding</div>
             <h1 id="hero-title">Build ideas that <em>connect.</em></h1>
             <p className="hero-lede">
-              Mathworld guides you through the prerequisite ideas beneath mathematics,
+              Mathworld helps you build the ideas underneath mathematics,
               then checks that you can use them now and remember them later.
             </p>
             <div className="hero-actions">
@@ -57,7 +57,7 @@ export default function Home() {
         <section className="principle-strip" aria-label="Mathworld principles">
           <div className="section-wrap principle-grid">
             <p><span className="principle-icon" aria-hidden="true">◎</span><span><strong>Guest-first</strong>Begin without an account</span></p>
-            <p><span className="principle-icon" aria-hidden="true">↗</span><span><strong>Evidence-led</strong>Progress means understanding</span></p>
+            <p><span className="principle-icon" aria-hidden="true">↗</span><span><strong>Understanding first</strong>Progress means you can use the idea</span></p>
             <p><span className="principle-icon" aria-hidden="true">⌁</span><span><strong>Connected</strong>Foundations open what comes next</span></p>
           </div>
         </section>
@@ -66,7 +66,7 @@ export default function Home() {
           <div className="section-heading">
             <div>
               <p className="section-kicker">How learning works</p>
-              <h2 id="method-title">Proficient today.<br /><em>Mastered after review.</em></h2>
+              <h2 id="method-title">Use it today.<br /><em>Remember it later.</em></h2>
             </div>
             <p>
               Mathworld first looks for independent and flexible use. A later question,
@@ -87,7 +87,7 @@ export default function Home() {
         <section className="path-section">
           <div className="section-wrap path-layout">
             <div className="path-copy">
-              <p className="section-kicker">A concept graph, not a level list</p>
+              <p className="section-kicker">Ideas connect instead of sitting in levels</p>
               <h2>Several roots can support<br /><em>one bigger idea.</em></h2>
               <p>
                 Seeing small groups, pairing one word with each object, and keeping

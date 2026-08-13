@@ -1,11 +1,12 @@
 # Curriculum
 
-Mathworld has two related curriculum structures:
+Mathworld has three related production layers:
 
-- the **active mastery graph** in `learning/curriculum/`, containing concepts used by implemented learning journeys;
-- the **curriculum catalog** in `learning/catalog/`, containing the long-term roadmap from first quantities to the research frontier.
+- the **coverage atlas** in `learning/catalog/`, containing the long-term roadmap from first quantities to the research frontier;
+- the **teachable skill graph** in `learning/curriculum/`, containing precise capabilities and prerequisite intent;
+- the **implemented lessons** in `learning/lessons/`, containing playable teaching journeys.
 
-A catalog node may link to an active skill and lesson only when its status is `available`. Planned nodes are searchable and browsable, but never playable.
+A catalog node's `kind` describes whether it is an area, grouping topic, or teachable skill. Its `status` describes readiness. A future node may therefore be `kind: "skill"` without an implementation. A catalog node may link to an active skill and lesson only when its status is `available`. Planned nodes are searchable and browsable, but never playable.
 
 ## Graph model
 
@@ -15,18 +16,18 @@ The graph validator rejects duplicate IDs, repeated or missing prerequisite refe
 
 ## Foundation concept map
 
-The seed map contains 23 concepts. It is intentionally wider than the six released journeys:
+The seed map contains 23 concepts. Fourteen have released journeys; the remaining concepts preserve near-term mathematical structure without claiming lesson content.
 
 ```text
 Quantity and counting
 ├─ see small quantities [journey] ─────┐
 ├─ count each object once [journey] ───┼─ know how many (cardinality) [journey]
 └─ keep the counting order [journey] ──┘
-   ├─ keep quantity through change
-   ├─ compare quantities
+   ├─ keep quantity through change [journey]
+   ├─ compare quantities [journey]
    └─ build and break apart quantities [exemplar]
-      ├─ equivalent decompositions
-      ├─ number bonds ───────────────┐
+      ├─ equivalent decompositions [journey]
+      ├─ number bonds [journey] ─────┐
       ├─ missing parts               │
       ├─ addition as combining [exemplar]
       │  ├─ addition as increasing
@@ -38,20 +39,21 @@ Quantity and counting
          └─ addition/subtraction relationship
 
 Numerals and order
-├─ recognise numerals
-└─ connect numerals and quantities
-   └─ order numbers
-      └─ number-line intuition
+├─ recognise numerals [journey]
+└─ connect numerals and quantities [journey]
+   └─ order numbers [journey]
+      └─ number-line intuition [journey]
 
 number bonds + order numbers
 └─ compose groups of ten
 ```
 
-The three counting foundations are parallel roots; none is fabricated as a prerequisite of another. Cardinality requires evidence from all three. Written numeral recognition remains a separate root and later connects to quantity after cardinality. The source data carries the complete edges where the compact diagram omits cross-links. This is a concept graph, not a promised release plan. Concepts without full teaching content remain `coming-soon`.
+The three counting foundations are parallel roots; none is fabricated as a prerequisite of another. Cardinality requires evidence from all three. Written numeral recognition remains a separate root and later connects to quantity after cardinality. Quantity comparison is also an independent root: learners can compare concrete groups by visual judgement or one-to-one matching before cardinality is secure. The previous cardinality prerequisite on comparison was removed for that reason. Number ordering later requires both comparison and meaningful numeral-to-quantity connection. The source data carries the complete edges where the compact diagram omits cross-links. This is a concept graph, not a single promised release line. Concepts without full teaching content remain `coming-soon`.
 
 ## Lesson authoring boundary
 
 - `learning/curriculum/` owns concepts, prerequisites, and graph validation.
+- `learning/lessons/specifications.ts` owns concise, machine-validatable teaching intent.
 - `learning/lessons/` owns teaching sequences and multidimensional assessment profiles.
 - `learning/exercises/generators/` turns a lesson step plus seed into a concrete exercise.
 - `learning/exercises/validation.ts` evaluates typed learner responses without UI knowledge.
@@ -59,6 +61,8 @@ The three counting foundations are parallel roots; none is fabricated as a prere
 - `learning/catalog/` owns the modular public atlas, academic aliases, hierarchy, cross-branch prerequisites, implementation status, search, and catalog validation.
 
 React may interpret interaction kinds and display representations. It must not contain skill-specific answers, number-generation rules, misconception diagnosis, or mastery weights.
+
+Every available active skill has exactly one primary catalog skill node, and every released lesson maps through that node. Available skill nodes require real implementations and authored descriptions. Coming-soon skills require authored intent but no implementation IDs. Planned browsing topics may remain title-only rather than receiving synthetic filler. See [LESSON-AUTHORING.md](./LESSON-AUTHORING.md).
 
 ## Adding content
 

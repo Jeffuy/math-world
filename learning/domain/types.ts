@@ -77,6 +77,7 @@ export type LessonInteractionKind =
   | "touch-count"
   | "rearrange"
   | "part-whole-builder"
+  | "number-line-explore"
   | "combine-groups"
   | "question"
   | "select-answer"
@@ -88,7 +89,8 @@ export type ResponseMode =
   | "numeric-input"
   | "touch-sequence"
   | "ordered-sequence"
-  | "part-whole-build";
+  | "part-whole-build"
+  | "number-line-placement";
 
 export type EvidenceQuality = "supporting" | "direct";
 
@@ -149,6 +151,13 @@ export interface LessonStepContent {
     exposureMs: number;
     allowPersistentView: boolean;
   };
+  targetValue?: number;
+  numberLine?: {
+    minimum: number;
+    maximum: number;
+    step: number;
+  };
+  relationship?: "compare" | "combine";
 }
 
 export interface StepAssessment {
@@ -225,12 +234,21 @@ export interface PartWholeResponseDefinition {
   requireDifferentFrom?: [number, number];
 }
 
+export interface NumberLinePlacementResponseDefinition {
+  mode: "number-line-placement";
+  minimum: number;
+  maximum: number;
+  targetValue: number;
+  step: number;
+}
+
 export type ResponseDefinition =
   | ChoiceResponseDefinition
   | NumericResponseDefinition
   | TouchSequenceResponseDefinition
   | OrderedSequenceResponseDefinition
-  | PartWholeResponseDefinition;
+  | PartWholeResponseDefinition
+  | NumberLinePlacementResponseDefinition;
 
 export type LearnerResponse =
   | { mode: "choice"; value: string }
@@ -241,7 +259,8 @@ export type LearnerResponse =
     }
   | { mode: "touch-sequence"; touchHistory: string[] }
   | { mode: "ordered-sequence"; values: string[] }
-  | { mode: "part-whole-build"; partA: number; partB: number };
+  | { mode: "part-whole-build"; partA: number; partB: number }
+  | { mode: "number-line-placement"; value: number };
 
 export interface GeneratedExercise {
   id: string;
@@ -275,6 +294,7 @@ export interface ValidationResult {
     | "wrong-order"
     | "invalid-total"
     | "duplicate-decomposition"
+    | "invalid-position"
     | "invalid-response";
   misconceptionId?: string;
 }
@@ -343,6 +363,9 @@ export interface PlacementState {
   status: "not-started" | "in-progress" | "completed";
   currentChallengeIndex: number;
   successfulSkillIds: string[];
+  failedSkillIds: string[];
+  notTestedSkillIds: string[];
+  outcomes: Record<string, "passed" | "failed" | "not-testable">;
   recommendedSkillId: string | null;
   completedAt: string | null;
 }

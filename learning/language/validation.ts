@@ -9,11 +9,24 @@ export interface LanguageValidation {
   errors: string[];
 }
 
-const INTERNAL_LANGUAGE = [
+export const PROHIBITED_BEGINNER_UI_TERMS = [
   "mastery evidence",
+  "direct evidence",
+  "supporting evidence",
+  "subitising evidence",
   "response mode",
   "prerequisite graph",
   "demonstrated prerequisite",
+  "retained mastery",
+  "provisional proficiency",
+  "targeted consolidation",
+  "mastery gate",
+  "evidence profile",
+  "learning context",
+] as const;
+
+const INTERNAL_LANGUAGE = [
+  ...PROHIBITED_BEGINNER_UI_TERMS,
   "mathematical invariant",
 ];
 
@@ -72,6 +85,17 @@ export function validateLessonLanguage(lessons: Lesson[]): LanguageValidation {
     }
   }
 
+  return { isValid: errors.length === 0, errors };
+}
+
+export function validateBeginnerUiCopy(sources: Record<string, string>): LanguageValidation {
+  const errors: string[] = [];
+  for (const [source, text] of Object.entries(sources)) {
+    const normalized = text.toLowerCase();
+    for (const phrase of PROHIBITED_BEGINNER_UI_TERMS) {
+      if (normalized.includes(phrase)) errors.push(`${source} exposes internal phrase “${phrase}”`);
+    }
+  }
   return { isValid: errors.length === 0, errors };
 }
 

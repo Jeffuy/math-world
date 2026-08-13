@@ -3,6 +3,7 @@ import type {
   LearnerResponse,
   ValidationResult,
 } from "@/learning/domain/types";
+import { isDiscreteNumberLineValue } from "@/learning/exercises/number-line";
 
 export function normalizeNumericInput(value: string): number | null {
   const trimmed = value.trim();
@@ -195,6 +196,27 @@ export function validateResponse(
         );
       }
       return result(true, normalizedResponse, exercise.correctFeedback);
+    }
+    case "number-line-placement": {
+      if (response.mode !== "number-line-placement") {
+        return result(false, null, exercise.retryFeedback, "invalid-response");
+      }
+      const normalizedResponse: LearnerResponse = { mode: "number-line-placement", value: response.value };
+      if (!isDiscreteNumberLineValue(response.value, exercise.response)) {
+        return result(false, normalizedResponse, "Choose one of the marked positions on the line.", "invalid-position");
+      }
+      const isCorrect = response.value === exercise.response.targetValue;
+      return result(
+        isCorrect,
+        normalizedResponse,
+        isCorrect
+          ? exercise.correctFeedback
+          : response.value < exercise.response.targetValue
+            ? "That position is too far left. Move toward larger numbers."
+            : "That position is too far right. Move toward smaller numbers.",
+        isCorrect ? undefined : "invalid-position",
+        isCorrect ? undefined : exercise.misconceptionId,
+      );
     }
   }
 }

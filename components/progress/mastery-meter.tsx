@@ -35,9 +35,9 @@ function statusLabel(status: MasteryStatus): string {
   const labels: Record<MasteryStatus, string> = {
     new: "Ready to begin",
     learning: "Building",
-    proficient: "Proficient",
+    proficient: "Ready for now",
     "review-due": "Review ready",
-    mastered: "Mastered",
+    mastered: "Remembered",
   };
   return labels[status];
 }
@@ -47,8 +47,8 @@ function statusCopy(status: MasteryStatus, reviewDueAt: string | null): string {
   if (status === "review-due") return "A short check can now test what stayed with you.";
   if (status === "proficient") {
     return reviewDueAt
-      ? `You can use it today. Retention check: ${new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(reviewDueAt))}.`
-      : "You can use it today; a later review will check retention.";
+      ? `You can use it today. We will ask again on ${new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(reviewDueAt))}.`
+      : "You can use it today. We will ask again later.";
   }
   if (status === "learning") return "Keep connecting the idea across different situations.";
   return "Begin with the representation and build from there.";

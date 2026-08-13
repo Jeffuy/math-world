@@ -43,6 +43,41 @@ export const misconceptions: Misconception[] = [
     remediation: "Slide the two groups into one collection, then count every object in the new whole.",
     representation: "objects",
   },
+  {
+    id: "numeral-symbol-is-quantity",
+    title: "The symbol names the number",
+    diagnosis: "The learner may treat a numeral's shape as if it were the objects themselves.",
+    remediation: "Say the number name, then match the numeral to a group with that many objects.",
+    representation: "numerals",
+  },
+  {
+    id: "quantity-comparison-spacing",
+    title: "Compare the objects, not the space",
+    diagnosis: "A spread-out group may appear to contain more even when it does not.",
+    remediation: "Pair objects from the two groups one by one and see whether either group has objects left.",
+    representation: "objects",
+  },
+  {
+    id: "number-order-neighbour-confusion",
+    title: "Each number has a place",
+    diagnosis: "The learner may recognise numerals but place neighbours in the wrong order.",
+    remediation: "Start with the smallest shown number and count forward one step at a time.",
+    representation: "numerals",
+  },
+  {
+    id: "number-line-position-spacing",
+    title: "Equal steps show number positions",
+    diagnosis: "The learner may judge a position by visual closeness without following the labelled equal steps.",
+    remediation: "Begin at zero and move one marked step for each next whole number.",
+    representation: "number-line",
+  },
+  {
+    id: "number-bond-diagram-roles",
+    title: "One whole connects to both parts",
+    diagnosis: "The learner may read the circles as an arbitrary shape instead of a whole-and-parts relationship.",
+    remediation: "Join the two part amounts and check that they make the number in the whole circle.",
+    representation: "part-whole",
+  },
 ];
 
 const misconceptionById = new Map(

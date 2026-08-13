@@ -298,6 +298,21 @@ button.math-object:hover { background: rgba(255,255,255,.7); }
 .part-whole-response { max-width: 580px; margin-inline: auto; }
 .previous-decomposition { margin: 0; color: var(--muted); font-size: 12px; }
 .part-whole-response .response-submit { margin-top: 2px; }
+.number-line-response { display: grid; gap: 18px; justify-items: center; width: min(700px, 100%); margin-inline: auto; }
+.number-line-control { display: grid; gap: 16px; width: 100%; padding: 18px 16px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fffdf8; }
+.number-line-value { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--muted); font-size: 13px; font-weight: 750; }
+.number-line-value strong { min-width: 42px; padding: 4px 10px; border-radius: 8px; background: var(--mint); color: var(--ink); font-size: 22px; text-align: center; }
+.number-line-track-wrap { position: relative; padding: 0 10px 34px; }
+.number-line-track-wrap input { position: relative; z-index: 2; width: 100%; min-height: 44px; margin: 0; accent-color: var(--coral); cursor: pointer; }
+.number-line-track-wrap input:focus-visible { outline: 3px solid rgba(224,107,79,.25); outline-offset: 4px; }
+.number-line-ticks { position: absolute; inset: 29px 10px auto; display: flex; justify-content: space-between; margin: 0; padding: 0; list-style: none; border-top: 3px solid var(--ink); }
+.number-line-ticks li { position: relative; width: 1px; }
+.number-line-ticks i { position: absolute; top: -7px; left: -1px; width: 3px; height: 12px; background: var(--ink); }
+.number-line-ticks span { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); font-size: 12px; font-style: normal; font-weight: 800; }
+.number-line-buttons { display: flex; justify-content: center; gap: 10px; }
+.number-line-buttons button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: #f8f1e5; font-weight: 750; cursor: pointer; }
+.number-line-buttons button:disabled { opacity: .42; cursor: default; }
+.numeral-card { width: min(180px, 100%); margin: 8px auto 20px; padding: 24px; border: 2px solid var(--ink); border-radius: 14px; background: white; font-size: clamp(52px, 12vw, 92px); font-weight: 850; line-height: 1; text-align: center; }
 .exercise-help { min-height: 70px; padding: 10px 54px 18px; text-align: center; }
 .hint-button { min-height: 44px; border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 760; cursor: pointer; }
 .hint-copy { max-width: 570px; margin: 2px auto 0; padding: 10px 14px; border-radius: 10px; background: #fff7df; color: var(--muted); font-size: 13px; }

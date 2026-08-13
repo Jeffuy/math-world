@@ -5,6 +5,7 @@ import type {
   LearnerResponse,
   Lesson,
   LessonStep,
+  PlacementState,
   Skill,
   ValidationResult,
 } from "@/learning/domain/types";
@@ -12,13 +13,8 @@ import { generateExerciseForStep } from "@/learning/exercises/generators";
 import { evidenceQualityForResponse } from "@/learning/mastery/response-evidence";
 import { createInitialSkillState, updateMastery } from "@/learning/mastery/update-mastery";
 import { seedSkillById } from "@/learning/curriculum/seed";
-import { seedLessonById } from "@/learning/lessons/seed";
+import { seedLessons } from "@/learning/lessons/seed";
 import { createPlacementState } from "@/learning/storage/guest-progress";
-
-interface PlacementDefinition {
-  lessonId: string;
-  label: string;
-}
 
 export interface PlacementChallenge {
   index: number;
@@ -29,27 +25,34 @@ export interface PlacementChallenge {
   exercise: GeneratedExercise;
 }
 
-const definitions: PlacementDefinition[] = [
-  { lessonId: "lesson-see-small-quantities", label: "See a small group" },
-  { lessonId: "lesson-count-each-object-once", label: "Count each object once" },
-  { lessonId: "lesson-keep-counting-order", label: "Keep counting words in order" },
-  { lessonId: "lesson-cardinality-lab", label: "Use the last count" },
-  { lessonId: "lesson-part-whole-workshop", label: "Build a whole from parts" },
-  { lessonId: "lesson-addition-combining-studio", label: "Join two groups" },
-];
+const labels: Record<string, string> = {
+  "skill-subitize-small-quantities": "See a small group",
+  "skill-one-to-one-correspondence": "Count each object once",
+  "skill-stable-counting-order": "Keep counting words in order",
+  "skill-recognise-numerals": "Read a written number",
+  "skill-compare-quantities": "Compare two amounts",
+  "skill-cardinality": "Use the last count",
+  "skill-quantity-conservation": "Keep an amount through a move",
+  "skill-connect-numerals-and-quantities": "Match an amount and numeral",
+  "skill-order-numbers": "Put numbers in order",
+  "skill-number-line-intuition": "Place a number on a line",
+  "skill-compose-decompose-quantities": "Build a whole from parts",
+  "skill-equivalent-decompositions": "Build a different split",
+  "skill-number-bonds": "Complete a number bond",
+  "skill-addition-as-combining": "Join two groups",
+};
 
-export const placementChallengeCount = definitions.length;
+export const placementChallengeCount = seedLessons.length;
 
 export function placementChallengeAt(index: number): PlacementChallenge | null {
-  const definition = definitions[index];
-  if (!definition) return null;
-  const lesson = seedLessonById.get(definition.lessonId)!;
+  const lesson = seedLessons[index];
+  if (!lesson) return null;
   const step = lesson.consolidationSteps.independentPractice;
   const skill = seedSkillById.get(lesson.skillId)!;
   const generated = generateExerciseForStep(lesson, step, lesson.initialSeed + 50_000);
   return {
     index,
-    label: definition.label,
+    label: labels[skill.id] ?? lesson.title,
     lesson,
     step,
     skill,
@@ -58,13 +61,10 @@ export function placementChallengeAt(index: number): PlacementChallenge | null {
 }
 
 export function beginFoundationPlacement(progress: LearnerProgress): LearnerProgress {
-  return {
+  return advancePlacement({
     ...progress,
-    placement: {
-      ...createPlacementState(),
-      status: "in-progress",
-    },
-  };
+    placement: { ...createPlacementState(), status: "in-progress" },
+  }, 0, progress.updatedAt);
 }
 
 export function applyPlacementResponse(input: {
@@ -93,50 +93,72 @@ export function applyPlacementResponse(input: {
     attemptedAt: input.attemptedAt,
   };
 
-  if (!passed) {
-    return {
-      passed,
-      evidenceWasDirect,
-      progress: {
-        ...input.progress,
-        attempts: [...input.progress.attempts.slice(-49), attempt],
-        placement: {
-          ...input.progress.placement,
-          status: "completed",
-          recommendedSkillId: input.challenge.skill.id,
-          completedAt: input.attemptedAt,
-        },
-        updatedAt: input.attemptedAt,
-      },
+  const skillStates = passed
+    ? {
+        ...input.progress.skillStates,
+        [input.challenge.skill.id]: updateMastery(
+          input.progress.skillStates[input.challenge.skill.id] ?? createInitialSkillState(input.challenge.skill.id),
+          attempt,
+          input.challenge.skill,
+        ),
+      }
+    : input.progress.skillStates;
+  const placement: PlacementState = {
+    ...input.progress.placement,
+    successfulSkillIds: passed
+      ? unique([...input.progress.placement.successfulSkillIds, input.challenge.skill.id])
+      : input.progress.placement.successfulSkillIds,
+    failedSkillIds: passed
+      ? input.progress.placement.failedSkillIds
+      : unique([...input.progress.placement.failedSkillIds, input.challenge.skill.id]),
+    outcomes: {
+      ...input.progress.placement.outcomes,
+      [input.challenge.skill.id]: passed ? "passed" : "failed",
+    },
+    recommendedSkillId: input.progress.placement.recommendedSkillId ?? (passed ? null : input.challenge.skill.id),
+  };
+  const progress = advancePlacement({
+    ...input.progress,
+    skillStates,
+    attempts: [...input.progress.attempts.slice(-49), attempt],
+    placement,
+    updatedAt: input.attemptedAt,
+  }, input.challenge.index + 1, input.attemptedAt);
+  return { progress, passed, evidenceWasDirect };
+}
+
+function advancePlacement(progress: LearnerProgress, startIndex: number, at: string): LearnerProgress {
+  let placement = { ...progress.placement, outcomes: { ...progress.placement.outcomes } };
+  for (let index = startIndex; index < placementChallengeCount; index += 1) {
+    const challenge = placementChallengeAt(index)!;
+    if (placement.outcomes[challenge.skill.id]) continue;
+    if (prerequisitesReady(challenge.skill, progress, placement)) {
+      return { ...progress, placement: { ...placement, status: "in-progress", currentChallengeIndex: index } };
+    }
+    placement = {
+      ...placement,
+      outcomes: { ...placement.outcomes, [challenge.skill.id]: "not-testable" },
+      notTestedSkillIds: unique([...placement.notTestedSkillIds, challenge.skill.id]),
     };
   }
-
-  const currentState = input.progress.skillStates[input.challenge.skill.id] ??
-    createInitialSkillState(input.challenge.skill.id);
-  const skillState = updateMastery(currentState, attempt, input.challenge.skill);
-  const nextIndex = input.challenge.index + 1;
-  const complete = nextIndex >= placementChallengeCount;
   return {
-    passed,
-    evidenceWasDirect,
-    progress: {
-      ...input.progress,
-      skillStates: {
-        ...input.progress.skillStates,
-        [input.challenge.skill.id]: skillState,
-      },
-      attempts: [...input.progress.attempts.slice(-49), attempt],
-      placement: {
-        ...input.progress.placement,
-        status: complete ? "completed" : "in-progress",
-        currentChallengeIndex: nextIndex,
-        successfulSkillIds: [
-          ...new Set([...input.progress.placement.successfulSkillIds, input.challenge.skill.id]),
-        ],
-        recommendedSkillId: null,
-        completedAt: complete ? input.attemptedAt : null,
-      },
-      updatedAt: input.attemptedAt,
-    },
+    ...progress,
+    placement: { ...placement, status: "completed", currentChallengeIndex: placementChallengeCount, completedAt: at },
   };
+}
+
+function prerequisitesReady(skill: Skill, progress: LearnerProgress, placement: PlacementState): boolean {
+  return skill.prerequisites.every(({ skillId, requiredMastery }) => {
+    if (placement.outcomes[skillId] === "passed") return true;
+    const state = progress.skillStates[skillId];
+    return Boolean(
+      state &&
+      state.masteryScore >= requiredMastery &&
+      ["proficient", "review-due", "mastered"].includes(state.status),
+    );
+  });
+}
+
+function unique(values: string[]): string[] {
+  return [...new Set(values)];
 }

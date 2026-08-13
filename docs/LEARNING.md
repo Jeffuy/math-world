@@ -20,13 +20,14 @@ Assessment is not synonymous with multiple choice. Generated exercises declare o
 - `numeric-input` for producing a quantity;
 - `touch-sequence` for an ordered touch history that preserves repeated touches while presentation derives unique marked targets;
 - `ordered-sequence` for constructing mathematical order;
-- `part-whole-build` for composing a whole from manipulable parts.
+- `part-whole-build` for composing a whole from manipulable parts;
+- `number-line-placement` for submitting a discrete mathematical value on a line, never a pixel coordinate.
 
 Domain validation normalises and evaluates the structured response. Numeric validation accepts safe equivalent forms such as `5` and `5.0` without evaluating expressions. Touch validation distinguishes skipped, repeated, and unexpected targets. Sequence validation distinguishes missing, repeated, and misplaced items. Part-whole validation checks the sum and, when requested, requires a decomposition different from the worked example.
 
 Touch history is never a toggle. A sequence such as `object-1, object-2, object-2, object-3` remains exactly that sequence in the response and attempt record. A reset begins a clearly new counting attempt; it does not retroactively clean submitted evidence.
 
-The six seed journeys use the full arc. Each lesson also owns a separate generated `reviewStep` that is not part of the immediate journey. “Master” is not a completion screen: it is a later state earned from a fresh delayed review.
+The 14 seed journeys use the full arc. Each lesson also owns a separate generated `reviewStep` that is not part of the immediate journey. “Master” is not a completion screen: it is a later state earned from a fresh delayed review.
 
 ## Evidence, not completion
 
@@ -104,9 +105,11 @@ Delayed review uses a dedicated generated step and the persisted seed. A failed 
 
 ## Placement
 
-Current placement uses at most six deterministic direct challenges, one for each released foundation journey. Correct direct responses can mark a skill **proficient by placement** and schedule the same delayed review used after ordinary learning. Placement earns no special mastery, cannot create `mastered`, does not bypass the later retention check, and stops at the first foundation that the learner cannot demonstrate directly.
+Foundation placement walks the released skill graph rather than treating it as one line. Independent roots are checked separately. A dependant is checked only when its prerequisites passed during placement or were already established in saved progress. If a prerequisite remains uncertain, the dependant is recorded as **not testable yet**, not failed, and placement continues on other branches.
 
-The future global algorithm should probe an informative point, move higher after success, move into prerequisites or lower branches after failure, and narrow the knowledge frontier without asking hundreds of questions. That graph search is documented architecture, not implemented content.
+Correct direct responses can mark a skill **proficient by placement** and schedule the same delayed review used after ordinary learning. Placement awards zero XP, cannot create `mastered`, and does not bypass later review. Accessible persistent subitising remains available; it does not establish brief-recognition placement evidence, but it also does not block checks of counting, numeral recognition, comparison, or any other independent root. Later contradictory ordinary work returns a placed skill to learning.
+
+A future global diagnostic may choose more informative probes dynamically. The current implementation deliberately stays bounded to the released foundation graph.
 
 ## Teaching completion and consolidation
 
@@ -116,6 +119,6 @@ A failed delayed review likewise returns to focused consolidation. Teaching comp
 
 ## Storage and privacy
 
-Guest progress schema version 5 stores typed learner responses and evidence quality in addition to step cursors, completed step IDs, evidence counts, representations, hint levels, proficiency time, review due time, and retained-mastery time. Valid version-one through version-four data migrates conservatively. Legacy string answers become supporting choice responses, and old “mastered” records become proficient where retention was not established. Malformed or unknown data falls back to a fresh guest state. The latest 50 attempts are retained while exercise-instance state preserves anti-replay and XP-cap invariants.
+Guest progress schema version 5 stores typed learner responses and evidence quality in addition to step cursors, completed step IDs, evidence counts, representations, hint levels, proficiency time, review due time, and retained-mastery time. Placement state separately preserves passed, failed, and not-testable skill IDs plus the next challenge. Earlier version-five placement records are normalised without a schema bump. Valid version-one through version-four data migrates conservatively. Legacy string answers become supporting choice responses, and old “mastered” records become proficient where retention was not established. Malformed or unknown data falls back to a fresh guest state. The latest 50 attempts are retained while exercise-instance state preserves anti-replay and XP-cap invariants.
 
 Do not put personal data into guest progress. Cross-device persistence remains out of scope.

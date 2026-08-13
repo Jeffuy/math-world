@@ -33,19 +33,21 @@ Playfulness should lower anxiety and invite experimentation. It must never repla
 The current foundation includes:
 
 - a 23-concept prerequisite graph spanning quantity, numerals, part-whole reasoning, early operations, and place-value foundations;
-- six complete journeys at `/learn`: three parallel counting foundations, cardinality, composing/decomposing quantities, and addition as combining;
-- reusable explanation, worked-example, object, rearrangement, touch-count, ordered-sequence, part-whole, group-combining, numeric-input, choice, reflection, and teach-the-mascot interactions;
+- 14 complete journeys at `/learn`, extending the six original foundations with quantity conservation, numeral recognition, quantity comparison, numeral-to-quantity matching, number order, number-line placement, equivalent decompositions, and number bonds;
+- reusable explanation, worked-example, object, rearrangement, touch-count, ordered-sequence, part-whole, group-combining, number-line, numeric-input, choice, reflection, and teach-the-mascot interactions;
 - data-defined teaching purposes, representations, response modes, difficulty, evidence quality, progressive hints, and misconception targets;
 - deterministic assessed exercises, device-local progress, and separate effort and mastery systems.
 - a brief-visual subitising interaction with a persistent-view accessibility alternative whose evidence is classified honestly;
-- a foundation placement path that can establish provisional proficiency across the six released journeys without granting retained mastery;
+- graph-aware foundation placement that checks independent roots separately, skips only dependants whose foundations are uncertain, and never grants retained mastery;
 - a public `/curriculum` atlas spanning first quantities through research-frontier mathematics, separate from the lesson runtime.
 
 `/learn` opens on one recommended activity rather than a course catalogue. Due retention checks come first, unfinished teaching comes next, and new concepts open only when their foundations are proficient. After a teaching journey, deterministic consolidation requests only the missing independent, transfer, or misconception-recovery evidence instead of replaying the tutorial. The lesson library remains secondary exploration; exploring a blocked concept may earn effort XP but cannot create mastery evidence.
 
 The concept map is broader than the released lesson library on purpose. It establishes prerequisite structure without pretending that the unreleased concepts already have teaching content.
 
-The complete curriculum catalog extends that distinction. It is Mathworld's planned mathematics map, not a claim that all mathematics is permanently complete or currently taught. Catalog statuses are `available`, `coming-soon`, `planned`, and `research-frontier`; only `available` nodes may link to playable lessons.
+The complete curriculum catalog extends that distinction. It is Mathworld's planned mathematics map, not a claim that all mathematics is permanently complete or currently taught. A coverage topic, a teachable skill, and an implemented lesson are different production layers. Catalog `kind` records conceptual scale; catalog `status` records readiness. A future skill can therefore be authored before it is implemented, while only `available` skill nodes may link to playable lessons.
+
+Content production now follows [LESSON-AUTHORING.md](./LESSON-AUTHORING.md). The stable teaching engine should be extended only when a mathematical learning need requires a new domain interaction or validation rule.
 
 ## Explicit non-goals
 

@@ -103,6 +103,9 @@ export function createPlacementState(): PlacementState {
     status: "not-started",
     currentChallengeIndex: 0,
     successfulSkillIds: [],
+    failedSkillIds: [],
+    notTestedSkillIds: [],
+    outcomes: {},
     recommendedSkillId: null,
     completedAt: null,
   };
@@ -299,9 +302,7 @@ function normalizeVersionFiveProgress(value: unknown): LearnerProgress | null {
   )) return null;
   const skillStates = normalizeSkillStates(value.skillStates);
   if (!skillStates) return null;
-  const placement = isPlacementState(value.placement)
-    ? value.placement
-    : createPlacementState();
+  const placement = normalizePlacementState(value.placement) ?? createPlacementState();
   return {
     ...value,
     schemaVersion: CURRENT_PROGRESS_SCHEMA_VERSION,
@@ -429,7 +430,7 @@ function isValidationResult(value: unknown): value is ValidationResult {
     (value.issue === undefined || [
       "empty", "too-small", "too-large", "skipped-object", "repeated-object",
       "unexpected-object", "missing-item", "repeated-item", "wrong-order",
-      "invalid-total", "duplicate-decomposition", "invalid-response",
+      "invalid-total", "duplicate-decomposition", "invalid-position", "invalid-response",
     ].includes(String(value.issue))) &&
     (value.misconceptionId === undefined || typeof value.misconceptionId === "string")
   );
@@ -471,6 +472,9 @@ function isLearnerResponse(value: unknown): value is LearnerResponse {
   }
   if (value.mode === "ordered-sequence") {
     return Array.isArray(value.values) && value.values.every((entry) => typeof entry === "string");
+  }
+  if (value.mode === "number-line-placement") {
+    return typeof value.value === "number" && Number.isFinite(value.value);
   }
   return (
     value.mode === "part-whole-build" &&
@@ -597,8 +601,8 @@ function withCurrentSkillFields(
   };
 }
 
-function isPlacementState(value: unknown): value is PlacementState {
-  return (
+function normalizePlacementState(value: unknown): PlacementState | null {
+  if (!(
     isRecord(value) &&
     ["not-started", "in-progress", "completed"].includes(String(value.status)) &&
     isNonNegativeInteger(value.currentChallengeIndex) &&
@@ -606,7 +610,30 @@ function isPlacementState(value: unknown): value is PlacementState {
     value.successfulSkillIds.every((id) => typeof id === "string") &&
     (value.recommendedSkillId === null || typeof value.recommendedSkillId === "string") &&
     isNullableIsoDate(value.completedAt)
-  );
+  )) return null;
+  const failedSkillIds = Array.isArray(value.failedSkillIds) && value.failedSkillIds.every((id) => typeof id === "string")
+    ? value.failedSkillIds
+    : [];
+  const notTestedSkillIds = Array.isArray(value.notTestedSkillIds) && value.notTestedSkillIds.every((id) => typeof id === "string")
+    ? value.notTestedSkillIds
+    : [];
+  const outcomes = isRecord(value.outcomes) && Object.values(value.outcomes).every((outcome) => ["passed", "failed", "not-testable"].includes(String(outcome)))
+    ? value.outcomes as PlacementState["outcomes"]
+    : Object.fromEntries([
+        ...value.successfulSkillIds.map((id) => [id, "passed" as const]),
+        ...failedSkillIds.map((id) => [id, "failed" as const]),
+        ...notTestedSkillIds.map((id) => [id, "not-testable" as const]),
+      ]);
+  return {
+    status: value.status as PlacementState["status"],
+    currentChallengeIndex: value.currentChallengeIndex,
+    successfulSkillIds: value.successfulSkillIds,
+    failedSkillIds,
+    notTestedSkillIds,
+    outcomes,
+    recommendedSkillId: value.recommendedSkillId,
+    completedAt: value.completedAt,
+  };
 }
 
 function isEvidenceQuality(value: unknown): value is EvidenceQuality {

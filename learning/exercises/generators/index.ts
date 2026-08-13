@@ -16,6 +16,12 @@ export const registeredGeneratorIds = [
   "part-whole-missing-part-v1",
   "part-whole-build-v1",
   "addition-combining-v1",
+  "quantity-conservation-v1",
+  "numeral-recognition-v1",
+  "quantity-comparison-v1",
+  "number-order-v1",
+  "number-line-placement-v1",
+  "number-bond-missing-part-v1",
   "static-choice-v1",
 ] as const;
 
@@ -66,8 +72,8 @@ function interpolatePrompt(
   payload: LessonStep["content"],
 ): string {
   return prompt.replace("{sequence}", payload.sequence?.join(", ") ?? "?").replaceAll(
-    /\{(quantity|groupA|groupB|total)\}/g,
-    (_, key: "quantity" | "groupA" | "groupB" | "total") =>
+    /\{(quantity|groupA|groupB|total|targetValue)\}/g,
+    (_, key: "quantity" | "groupA" | "groupB" | "total" | "targetValue") =>
       String(payload[key] ?? "?"),
   );
 }
@@ -210,6 +216,79 @@ function generateTask(
           max + 2,
           seed + 43,
         ),
+      };
+    }
+    case "quantity-conservation-v1": {
+      if (assessment.responseMode !== "choice") throw new Error(`${step.id} must use choice`);
+      const quantity = integerBetween(random, min, max);
+      const choices = [
+        { value: "same", label: "The same amount" },
+        { value: "more", label: "More" },
+        { value: "fewer", label: "Fewer" },
+      ];
+      return {
+        payload: {
+          quantity,
+          arrangement: step.content.arrangement ?? "five-frame",
+          alternateArrangement: step.content.alternateArrangement ?? "scattered",
+          choices,
+        },
+        response: { mode: "choice", choices, expectedValue: "same" },
+      };
+    }
+    case "numeral-recognition-v1": {
+      if (assessment.responseMode !== "choice") throw new Error(`${step.id} must use choice`);
+      const quantity = integerBetween(random, min, max);
+      const choices = numberChoices(quantity, min, max, seed + 53);
+      return {
+        payload: { quantity, choices },
+        response: { mode: "choice", choices, expectedValue: String(quantity) },
+      };
+    }
+    case "quantity-comparison-v1": {
+      if (assessment.responseMode !== "choice") throw new Error(`${step.id} must use choice`);
+      const groupA = integerBetween(random, min, max);
+      const groupB = integerBetween(random, min, max);
+      const expectedValue = groupA === groupB ? "same" : groupA > groupB ? "more" : "fewer";
+      const choices = [
+        { value: "more", label: "More" },
+        { value: "fewer", label: "Fewer" },
+        { value: "same", label: "The same amount" },
+      ];
+      return {
+        payload: { groupA, groupB, relationship: "compare", choices },
+        response: { mode: "choice", choices, expectedValue },
+      };
+    }
+    case "number-order-v1": {
+      if (assessment.responseMode !== "ordered-sequence") throw new Error(`${step.id} must use ordered-sequence`);
+      const length = Math.min(4, Math.max(3, max - min + 1));
+      const start = integerBetween(random, min, Math.max(min, max - length + 1));
+      const expectedSequence = Array.from({ length }, (_, index) => String(start + index));
+      let availableValues = shuffleWithSeed(expectedSequence, seed + 59);
+      if (availableValues.every((value, index) => value === expectedSequence[index])) availableValues = [...availableValues.slice(1), availableValues[0]!];
+      return { payload: { sequence: expectedSequence }, response: { mode: "ordered-sequence", availableValues, expectedSequence } };
+    }
+    case "number-line-placement-v1": {
+      if (assessment.responseMode !== "number-line-placement") throw new Error(`${step.id} must use number-line-placement`);
+      const minimum = min;
+      const maximum = max;
+      const stepSize = step.content.numberLine?.step ?? 1;
+      const steps = Math.floor((maximum - minimum) / stepSize);
+      const targetValue = minimum + integerBetween(random, 0, steps) * stepSize;
+      return {
+        payload: { targetValue, numberLine: { minimum, maximum, step: stepSize } },
+        response: { mode: "number-line-placement", minimum, maximum, targetValue, step: stepSize },
+      };
+    }
+    case "number-bond-missing-part-v1": {
+      if (assessment.responseMode !== "numeric-input") throw new Error(`${step.id} must use numeric-input`);
+      const total = integerBetween(random, Math.max(3, min), Math.max(3, max));
+      const groupA = integerBetween(random, 1, total - 1);
+      const groupB = total - groupA;
+      return {
+        payload: { total, groupA, groupB, equation: `${groupA} + ? = ${total}` },
+        response: { mode: "numeric-input", expectedValue: groupB, allowEquivalentDecimal: true },
       };
     }
     case "static-choice-v1": {

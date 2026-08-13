@@ -1,8 +1,16 @@
 import type { Lesson } from "@/learning/domain/types";
 import { additionCombiningLesson } from "@/learning/lessons/addition-combining";
 import { cardinalityLesson } from "@/learning/lessons/cardinality";
+import { compareQuantitiesLesson } from "@/learning/lessons/compare-quantities";
+import { connectNumeralsQuantitiesLesson } from "@/learning/lessons/connect-numerals-quantities";
 import { composeDecomposeLesson } from "@/learning/lessons/compose-decompose";
+import { equivalentDecompositionsLesson } from "@/learning/lessons/equivalent-decompositions";
+import { numberBondsLesson } from "@/learning/lessons/number-bonds";
+import { numberLineIntuitionLesson } from "@/learning/lessons/number-line-intuition";
 import { oneToOneLesson } from "@/learning/lessons/one-to-one";
+import { orderNumbersLesson } from "@/learning/lessons/order-numbers";
+import { quantityConservationLesson } from "@/learning/lessons/quantity-conservation";
+import { recogniseNumeralsLesson } from "@/learning/lessons/recognise-numerals";
 import { stableCountingOrderLesson } from "@/learning/lessons/stable-counting-order";
 import { subitizingLesson } from "@/learning/lessons/subitizing";
 
@@ -10,8 +18,16 @@ export const seedLessons: Lesson[] = [
   subitizingLesson,
   oneToOneLesson,
   stableCountingOrderLesson,
+  recogniseNumeralsLesson,
+  compareQuantitiesLesson,
   cardinalityLesson,
+  quantityConservationLesson,
+  connectNumeralsQuantitiesLesson,
+  orderNumbersLesson,
+  numberLineIntuitionLesson,
   composeDecomposeLesson,
+  equivalentDecompositionsLesson,
+  numberBondsLesson,
   additionCombiningLesson,
 ];
 

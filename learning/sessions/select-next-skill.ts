@@ -94,7 +94,7 @@ export function selectNextActivity(
         kind: "misconception-remediation",
         skillId: skill.id,
         lessonId: lesson.id,
-        reason: "A short repair targets the pattern behind recent mistakes.",
+        reason: "A short practice will help with the part that felt difficult.",
       };
     }
     if (
@@ -105,7 +105,7 @@ export function selectNextActivity(
         kind: "independent-practice",
         skillId: skill.id,
         lessonId: lesson.id,
-        reason: "One focused challenge can supply the independent evidence still needed.",
+        reason: "Try one more challenge on your own.",
       };
     }
     if (
@@ -116,14 +116,14 @@ export function selectNextActivity(
         kind: "transfer-practice",
         skillId: skill.id,
         lessonId: lesson.id,
-        reason: "Use the idea in a new representation or context instead of replaying the tutorial.",
+        reason: "Try the same idea in a different kind of problem.",
       };
     }
     return {
       kind: "independent-practice",
       skillId: skill.id,
       lessonId: lesson.id,
-      reason: "A fresh focused example can strengthen the remaining evidence without repeating the teaching journey.",
+      reason: "A fresh example can make this idea steadier.",
     };
   }
 
@@ -185,7 +185,7 @@ export function selectNextActivity(
         kind: "wait-for-review",
         skillId: waiting.skill.id,
         lessonId: waiting.lesson.id,
-        reason: "You have shown proficiency. A later review will check retention.",
+        reason: "You can use this idea now. We will ask about it again later.",
       }
     : null;
 }

@@ -4,6 +4,8 @@
 
 This document records how Mathworld's planned mathematics map was checked for missing fields. The catalog is comprehensive at the named-field and normal course-topic level; it is not a claim that mathematics is finished, that every theorem is already a node, or that planned topics have lessons.
 
+The audited atlas remains fixed at 1,879 nodes for this content milestone. Coverage is not production readiness: a catalog topic may only name an area, a future catalog skill records a concrete teachable intent, and an available skill must map to a real active skill and lesson. The first number-sense region now has 14 such available mappings. No advanced nodes were added merely to increase the count.
+
 The audit was run on 2026-08-12 against:
 
 - [MSC2020 from zbMATH Open](https://zbmath.org/classification/), used as a research-coverage taxonomy rather than a teaching order;
@@ -71,6 +73,8 @@ The catalog explicitly names topological data analysis, persistent homology, app
 ## Known limits and maintenance
 
 No major MSC2020 family remains absent after adding the Mathematics Education track discovered during this audit. Coverage depth is intentionally uneven: the catalog names normal course content but does not encode every MSC subcode, theorem, active research program, engineering specialty, or newly coined field. University terminology was checked against three representative catalogs, not every institution worldwide.
+
+Title-only planned topics are intentional when no useful description has been authored. Synthetic filler is not evidence of coverage and must not be generated. Descriptions are required for domains, key grouping nodes, and available or coming-soon skills.
 
 At least annually, and whenever a new MSC revision or major research area appears:
 

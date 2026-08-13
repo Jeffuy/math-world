@@ -36,7 +36,7 @@ Pip is a replaceable CSS character and a pedagogical role. Pip may model a strat
 
 Foundation copy is brief, respectful, and age-neutral. Instructions prefer concrete actions such as “Touch each dot once” and “How many?” Internal terms and formal names belong in metadata or the optional curriculum detail, not in the primary beginner instruction. See [LANGUAGE.md](./LANGUAGE.md).
 
-The curriculum atlas shows a plain title first and an optional **Mathematical name** second. Status labels always distinguish **Available now**, **Coming soon**, **Planned**, and **Research frontier**. Branch and module selection progressively discloses bounded result groups rather than expanding the whole atlas.
+The curriculum atlas shows a plain title first and an optional **Mathematical name** second. Learner labels distinguish broad areas, groups of ideas, topics, planned lessons, and playable lessons without exposing schema field names. Status labels always distinguish **Available now**, **Coming soon**, **Planned**, and **Research frontier**. Only skill nodes show exact prerequisites and unlocks; broad topics do not imply a graph that has not been authored. Missing optional descriptions collapse cleanly.
 
 ## Responsive behaviour
 
@@ -48,6 +48,6 @@ Use semantic headings, landmarks, buttons, lists, progressbar semantics, visible
 
 CSS honours `prefers-reduced-motion`; Motion components use `useReducedMotion`. Reduced motion removes transitions without hiding changes of mathematical state. User-facing language is currently English.
 
-Numeric input uses a labelled native input, decimal keyboard hint, visible focus, and Enter submission. Touch-sequence targets expose marked state but do not toggle history away; reset is the explicit revision action. Ordered sequences use labelled earlier/later buttons instead of requiring drag. Part-whole builds use large move controls. All response modes retain practical 44-pixel targets on narrow screens.
+Numeric input uses a labelled native input, decimal keyboard hint, visible focus, and Enter submission. Touch-sequence targets expose marked state but do not toggle history away; reset is the explicit revision action. Ordered sequences use labelled earlier/later buttons instead of requiring drag. Part-whole builds use large move controls. Number-line placement uses a labelled native range control for pointer, touch, and keyboard, plus explicit move-left and move-right buttons. The visible and announced selection is a mathematical value. All response modes retain practical 44-pixel targets on narrow screens.
 
-Brief visual checks provide **Keep pattern visible** for learners who need it and explain the evidence limitation in plain language.
+Brief visual checks provide **Keep pattern visible** for learners who need it and explain only that the option can be used while learning. Internal scoring language is never shown. Placement continues to other independent ideas after this option is used.

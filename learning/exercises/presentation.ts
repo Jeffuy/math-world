@@ -28,6 +28,7 @@ export function resolveExercisePresentation(
     showStoryOnly: representation === "story",
     showEquationOnly: representation === "equation",
     showSequence:
-      representation === "number-words" || representation === "numerals",
+      (representation === "number-words" || representation === "numerals") &&
+      Boolean(exercise.payload.sequence?.length),
   };
 }

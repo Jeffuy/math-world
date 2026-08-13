@@ -17,15 +17,15 @@ npm run build
 
 - **Curriculum tests** cover graph validity, branching, concept metadata, and prerequisite thresholds.
 - **Lesson tests** validate teaching purposes, explanation/worked-example data, hint ladders, generator-response compatibility, direct-evidence gates, consolidation, and separate varied review steps.
-- **Exercise tests** cover all five response modes, deterministic generation, numeric normalisation, interaction-history validation, sequence construction, part-whole relationships, presentation fidelity, transfer eligibility, and misconception diagnosis.
+- **Exercise tests** cover all six response modes, deterministic generation, numeric normalisation, interaction-history validation, sequence construction, part-whole relationships, mathematical number-line positions and endpoints, presentation fidelity, transfer eligibility, and misconception diagnosis.
 - **Mastery tests** distinguish guided, independent, transfer, recovery, delayed-review, and hint-strength evidence. Immediate work may establish proficiency but never retained mastery.
 - **Session tests** cover prerequisite blocking, bounded XP, retry behaviour, fresh delayed review, persisted step and seed cursors, completed-step tracking, and duplicate-completion protection.
-- **Storage tests** cover schema-version-four round trips, conservative legacy migration, and malformed fallback.
+- **Storage tests** cover schema-version-five round trips, conservative legacy migration, placement-outcome normalisation, and malformed fallback.
 - **Foundation tests** assert standard Next.js scripts and the absence of Sites, Vinext, Vite, Wrangler, Cloudflare Worker, and OpenAI hosting configuration.
 - **Route tests** start the built application with `next start`, request all three public routes, and assert meaningful English HTML with no authentication gate.
-- **Language tests** require language metadata and guard minimal foundation copy from internal or unnecessarily formal terminology.
-- **Catalog tests** validate 1,879 nodes, references, acyclic prerequisites, status-to-implementation truth, academic aliases, six available mappings, and named coverage across major mathematical fields.
-- **Placement tests** distinguish provisional proficiency from retained mastery and verify the persistent subitising alternative cannot skip direct placement evidence.
+- **Language tests** require language metadata and scan beginner-facing components for internal product or pedagogy-system terminology.
+- **Catalog tests** validate 1,879 nodes, references, acyclic prerequisites, kind/status separation, authored skill descriptions, implementation truth, academic aliases, 14 available mappings, and named coverage across major mathematical fields.
+- **Placement tests** distinguish failed from not-testable skills, exercise parallel branches, preserve zero-XP provisional proficiency, persist the frontier, and verify persistent subitising neither counts as direct placement evidence nor blocks independent roots.
 
 ## Manual browser checks
 
@@ -38,16 +38,18 @@ When learning UI changes, verify the following in a local browser:
 5. refresh before continuing and verify the completed exercise remains complete;
 6. continue, refresh, and verify the next lesson step and deterministic seed survive;
 7. finish a teaching journey and confirm the next activity is focused consolidation rather than the first teaching step;
-8. test choice, numeric input, touch sequence, ordered sequence, and part-whole build;
-9. confirm the guided recommendation is primary, then explore among all six journeys from the secondary library;
-10. complete numeric submission, sequence movement, and part movement with keyboard only;
+8. test choice, numeric input, touch sequence, ordered sequence, part-whole build, and number-line placement;
+9. confirm the guided recommendation is primary, then explore among all 14 journeys from the secondary library;
+10. complete numeric submission, sequence movement, part movement, and number-line adjustment with keyboard only;
 11. inspect a narrow mobile viewport for clipping and target size;
 12. enable reduced motion and confirm every state change remains understandable.
 13. repeat one target during touch counting and confirm the submitted history reports a repeat;
 14. run brief subitising in timed-hide and persistent-view modes;
-15. complete and fail placement challenges, then confirm review is still required;
+15. fail one placement root, use persistent subitising, and confirm independent roots continue while blocked dependants are not reported as failed;
 16. search `/curriculum` for `cardinality`, `ODE`, `real analysis`, `VC dimension`, `Galois`, and `Navier Stokes`;
-17. inspect curriculum branch/module browsing at desktop and narrow mobile widths.
+17. inspect curriculum branch/module browsing, skill prerequisites, and unlocks at desktop and narrow mobile widths;
+18. verify pointer and touch number-line placement, including both endpoints;
+19. inspect a placed skill after its delayed review becomes due and confirm placement never created retained mastery.
 
 ## Performance guardrails
 

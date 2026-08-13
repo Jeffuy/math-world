@@ -125,7 +125,7 @@ export function LessonPlayer() {
       kind: "explore",
       lessonId,
       skillId: chosen.skillId,
-      reason: "Explore this idea freely. Foundations still control learning progress.",
+      reason: "Explore this idea freely. Your main path will still build the earlier ideas first.",
     });
     resetStepView();
     focusHeading();
@@ -329,7 +329,7 @@ export function LessonPlayer() {
 
       <details className="lesson-library">
         <summary>Explore the lesson library</summary>
-        <p>Exploration is open. Recommended progress still follows demonstrated prerequisites.</p>
+        <p>You can explore any lesson. Your main path builds ideas in a useful order.</p>
         <div className="lesson-tabs">
           {seedLessons.map((candidate) => {
             const candidateSkill = seedSkillById.get(candidate.skillId)!;
@@ -384,7 +384,7 @@ export function LessonPlayer() {
 
         <section className="exercise-card" aria-labelledby="lesson-step-heading">
           <div className="exercise-meta">
-            <span>{isReview ? "Delayed review" : isWaiting ? "Review scheduled" : isConsolidation ? "Targeted consolidation" : lessonComplete ? "Teaching journey complete" : `${step?.phase ?? "learning"} · step ${stepIndex + 1} of ${lesson.steps.length}`}</span>
+            <span>{isReview ? "Remember it later" : isWaiting ? "Review scheduled" : isConsolidation ? "Quick practice" : lessonComplete ? "Lesson complete" : `${step?.phase ?? "learning"} · step ${stepIndex + 1} of ${lesson.steps.length}`}</span>
             <span>{progressPercentage}% of this journey</span>
           </div>
           <div className="exercise-rule" aria-hidden="true"><span style={{ width: `${progressPercentage}%` }} /></div>
@@ -455,8 +455,8 @@ export function LessonPlayer() {
                         <p className="remediation-copy">
                           <b>Learning note:</b>{" "}
                           {exercise?.evidenceQuality === "supporting"
-                            ? "This answer helps you practise, but a direct answer is still needed to show the skill."
-                            : "Your effort is saved, but this activity cannot change learning progress yet."}
+                            ? "This answer helps you practise. Try the full challenge when you are ready."
+                            : "Your effort is saved. Build the earlier ideas before using this lesson on your main path."}
                         </p>
                       )}
                       {!result.isCorrect && misconception && (
@@ -505,9 +505,9 @@ function JourneyComplete({
   return (
     <motion.div animate={{ opacity: 1, y: 0 }} className="lesson-complete" initial={{ opacity: 0, y: 8 }}>
       <Mascot size="large" />
-      <p className="exercise-overline">{proficient ? "Proficiency shown" : "Understanding is growing"}</p>
+      <p className="exercise-overline">{proficient ? "Ready for now" : "Understanding is growing"}</p>
       <h2 id="lesson-step-heading">{proficient ? "You can use this idea today." : "This idea is taking shape."}</h2>
-      <p>{proficient ? "A later review will check whether it stayed with you." : "Mathworld will choose the most useful next variation or foundation."}</p>
+      <p>{proficient ? "A later review will check whether it stayed with you." : "Mathworld will choose the most useful next practice or earlier idea."}</p>
       {nextActivity && (
         <button className="button button-primary" onClick={onContinue} type="button">
           {nextActionLabel(nextActivity)} <span aria-hidden="true">→</span>
@@ -527,9 +527,9 @@ function WaitingForReview({
   return (
     <motion.div animate={{ opacity: 1 }} className="lesson-complete" initial={{ opacity: 0 }}>
       <Mascot size="large" />
-      <p className="exercise-overline">Proficient for now</p>
+      <p className="exercise-overline">Ready for now</p>
       <h2 id="lesson-step-heading">Let this idea rest.</h2>
-      <p>You showed that you can use “{lessonTitle}”. The retention check becomes available {reviewDueAt ? formatReviewDate(reviewDueAt) : "later"}.</p>
+      <p>You showed that you can use “{lessonTitle}”. We will ask about it again {reviewDueAt ? formatReviewDate(reviewDueAt) : "later"}.</p>
       <p className="waiting-note">You can explore another lesson, or return when the review is ready.</p>
     </motion.div>
   );
@@ -539,7 +539,7 @@ function activityKicker(activity: LearningActivity): string {
   if (activity.kind === "delayed-review") return "Review ready";
   if (activity.kind === "explore") return "Exploration mode";
   if (activity.kind === "wait-for-review") return "Good stopping point";
-  if (["independent-practice", "transfer-practice", "misconception-remediation"].includes(activity.kind)) return "Targeted consolidation";
+  if (["independent-practice", "transfer-practice", "misconception-remediation"].includes(activity.kind)) return "Quick practice";
   return "Continue learning";
 }
 

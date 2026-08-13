@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ObjectGroup } from "@/components/learning/object-group";
+import { NumberLine } from "@/components/learning/number-line";
 import { Mascot } from "@/components/mascot/mascot";
 import { MathExpression } from "@/components/math/math-expression";
 import type {
@@ -45,10 +46,13 @@ export function LessonInteraction({
         <TouchCountScene step={step} onInteracted={onInteracted} />
       )}
       {step.interaction === "rearrange" && (
-        <RearrangeScene step={step} onInteracted={onInteracted} />
+        <RearrangeScene step={step} exercise={exercise} onInteracted={onInteracted} />
       )}
       {step.interaction === "part-whole-builder" && !exercise && (
         <PartWholeBuilder step={step} onInteracted={onInteracted} />
+      )}
+      {step.interaction === "number-line-explore" && !exercise && (
+        <NumberLineExplore step={step} onInteracted={onInteracted} />
       )}
       {step.interaction === "combine-groups" && (
         <CombineGroups step={step} onInteracted={onInteracted} />
@@ -181,17 +185,20 @@ function TouchCountScene({
 
 function RearrangeScene({
   step,
+  exercise,
   onInteracted,
 }: {
   step: LessonStep;
+  exercise: GeneratedExercise | null;
   onInteracted: () => void;
 }) {
   const [moved, setMoved] = useState(false);
-  const quantity = step.content.quantity ?? 0;
+  const content = exercise?.payload ?? step.content;
+  const quantity = content.quantity ?? 0;
   return (
     <div className="rearrange-scene">
       <ObjectGroup
-        arrangement={moved ? step.content.alternateArrangement : step.content.arrangement}
+        arrangement={moved ? content.alternateArrangement : content.arrangement}
         label={`${quantity} sparks in ${moved ? "the second" : "the first"} arrangement`}
         quantity={quantity}
       />
@@ -277,6 +284,27 @@ function CombineGroups({
           <p>{step.content.reveal}</p>
         </div>
       )}
+    </div>
+  );
+}
+
+function NumberLineExplore({ step, onInteracted }: { step: LessonStep; onInteracted: () => void }) {
+  const numberLine = step.content.numberLine ?? { minimum: 0, maximum: 5, step: 1 };
+  const [value, setValue] = useState(numberLine.minimum);
+  const definition = {
+    mode: "number-line-placement" as const,
+    ...numberLine,
+    targetValue: step.content.targetValue ?? numberLine.minimum,
+  };
+  return (
+    <div className="number-line-explore">
+      <NumberLine
+        definition={definition}
+        disabled={false}
+        onChange={(next) => { setValue(next); onInteracted(); }}
+        value={value}
+      />
+      <p className="idea-reveal">{value === definition.targetValue ? step.content.reveal : `Move to ${definition.targetValue}.`}</p>
     </div>
   );
 }
@@ -374,7 +402,32 @@ function ResponseControl({
           onRespond={onRespond}
         />
       );
+    case "number-line-placement":
+      return <NumberLinePlacementControl disabled={disabled} definition={exercise.response} onRespond={onRespond} />;
   }
+}
+
+function NumberLinePlacementControl({
+  definition,
+  disabled,
+  onRespond,
+}: {
+  definition: Extract<GeneratedExercise["response"], { mode: "number-line-placement" }>;
+  disabled: boolean;
+  onRespond: (response: LearnerResponse) => void;
+}) {
+  const [value, setValue] = useState(definition.minimum);
+  return (
+    <div className="number-line-response">
+      <NumberLine definition={definition} disabled={disabled} onChange={setValue} value={value} />
+      <button
+        className="button button-primary response-submit"
+        disabled={disabled}
+        onClick={() => onRespond({ mode: "number-line-placement", value })}
+        type="button"
+      >Check position</button>
+    </div>
+  );
 }
 
 function NumericResponseControl({
@@ -473,7 +526,7 @@ function BriefVisualResponseControl({
                   onChange={(event) => setPersistent(event.target.checked)}
                   type="checkbox"
                 />
-                <span><b>Keep pattern visible</b><small>This accessible mode supports practice but is not direct subitising evidence.</small></span>
+                <span><b>Keep pattern visible</b><small>You can use this option while learning.</small></span>
               </label>
             )}
           </>
@@ -578,7 +631,7 @@ function OrderedSequenceControl({
   }
   return (
     <div className="ordered-response">
-      <ol aria-label="Counting words to order">
+      <ol aria-label="Values to order">
         {values.map((value, index) => (
           <li key={value}>
             <strong>{value}</strong>
@@ -681,7 +734,7 @@ function ContentScene({
   if (presentation?.showEquationOnly) return <p className="equation-card">{content.equation}</p>;
   if (presentation?.showSequence) return <SequenceScene sequence={content.sequence ?? []} />;
   if (presentation?.showPartWholeDiagram) {
-    const findMissingPart = step.assessment?.generatorId === "part-whole-missing-part-v1";
+    const findMissingPart = ["part-whole-missing-part-v1", "number-bond-missing-part-v1"].includes(step.assessment?.generatorId ?? "");
     return (
       <div className="part-whole-scene part-whole-static">
         <div className="whole-label"><span>Whole</span><strong>{findMissingPart ? content.total : "?"}</strong></div>
@@ -692,18 +745,23 @@ function ContentScene({
       </div>
     );
   }
-  if (presentation && !presentation.showConcreteObjects) {
-    return <p className="no-visual-support">Use the information in the question. The complete object model is intentionally hidden.</p>;
+  if (presentation && ["objects", "structured-dots"].includes(step.representation) && !presentation.showConcreteObjects) {
+    return <p className="no-visual-support">Picture the groups in your mind, then use the question.</p>;
   }
   if (!exercise && content.story) return <p className="story-card">{content.story}</p>;
   if (!exercise && content.sequence) return <SequenceScene sequence={content.sequence} />;
+  if (!exercise && content.numberLine) {
+    const definition = { mode: "number-line-placement" as const, ...content.numberLine, targetValue: content.targetValue ?? content.numberLine.minimum };
+    return <NumberLine definition={definition} disabled onChange={() => undefined} value={definition.targetValue} />;
+  }
+  const partWholeGenerator = ["part-whole-missing-part-v1", "number-bond-missing-part-v1"].includes(step.assessment?.generatorId ?? "");
   if (
     content.groupA !== undefined &&
     content.total !== undefined &&
     ((!exercise && step.representation === "part-whole") ||
-      step.assessment?.generatorId === "part-whole-missing-part-v1")
+      partWholeGenerator)
   ) {
-    const hideSecondPart = assessed && step.assessment?.generatorId === "part-whole-missing-part-v1";
+    const hideSecondPart = assessed && partWholeGenerator;
     return (
       <div className="part-whole-scene part-whole-static">
         <div className="whole-label"><span>Whole</span><strong>{content.total}</strong></div>
@@ -718,11 +776,14 @@ function ContentScene({
     return (
       <div className="assessment-groups">
         <ObjectGroup quantity={content.groupA} label={`First group: ${content.groupA}`} />
-        <span aria-hidden="true">+</span>
+        <span aria-hidden="true">{content.relationship === "compare" ? "compared with" : "+"}</span>
         <ObjectGroup quantity={content.groupB} label={`Second group: ${content.groupB}`} tone="mint" />
         {content.equation && <strong>{content.equation}</strong>}
       </div>
     );
+  }
+  if (step.representation === "numerals" && content.quantity !== undefined) {
+    return <p className="numeral-card" aria-label={`Numeral ${content.quantity}`}>{content.quantity}</p>;
   }
   if (content.quantity !== undefined) {
     return (

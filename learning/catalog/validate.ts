@@ -27,16 +27,33 @@ export function validateCurriculumCatalog(
     for (const relatedId of item.relatedIds) if (!ids.has(relatedId)) errors.push(`${item.id} has missing related node ${relatedId}`);
     if (!curriculumLevels.includes(item.level)) errors.push(`${item.id} has invalid level`);
     if (!curriculumStatuses.includes(item.status)) errors.push(`${item.id} has invalid status`);
-    if (["topic", "skill"].includes(item.kind) && item.shortDescription.trim().length < 24) errors.push(`${item.id} needs a meaningful description`);
+    if (
+      item.kind === "skill" &&
+      ["available", "coming-soon"].includes(item.status) &&
+      (item.shortDescription?.trim().length ?? 0) < 24
+    ) errors.push(`${item.id} needs a meaningful authored description`);
     if (/^(advanced topics|other topics|miscellaneous)/i.test(item.title)) errors.push(`${item.id} has a placeholder title`);
-    if (/\b(and more|etc\.)\b/i.test(item.shortDescription)) errors.push(`${item.id} has a placeholder description`);
+    if (item.shortDescription && /\b(and more|etc\.)\b/i.test(item.shortDescription)) errors.push(`${item.id} has a placeholder description`);
+    if (item.shortDescription && /Develop the definitions, examples, and methods that make/i.test(item.shortDescription)) errors.push(`${item.id} has generated filler description`);
     const hasImplementation = Boolean(item.implementedSkillId || item.implementedLessonIds?.length);
     if (item.status === "available") {
+      if (item.kind !== "skill") errors.push(`${item.id} available node must be a teachable skill`);
       if (!item.implementedSkillId || !skillIds.has(item.implementedSkillId)) errors.push(`${item.id} available node needs a real skill`);
       if (!item.implementedLessonIds?.length || item.implementedLessonIds.some((id) => !lessonIds.has(id))) errors.push(`${item.id} available node needs real lessons`);
     } else if (hasImplementation) {
       errors.push(`${item.id} future node cannot claim implemented content`);
     }
+  }
+
+  for (const skill of skills.filter((skill) => skill.releaseStatus === "available")) {
+    const primaryNodes = nodes.filter((item) => item.implementedSkillId === skill.id);
+    if (primaryNodes.length !== 1) errors.push(`${skill.id} needs exactly one primary catalog skill node`);
+  }
+  for (const lesson of lessons) {
+    const matchingSkill = skills.find((skill) => skill.id === lesson.skillId);
+    if (!matchingSkill || matchingSkill.releaseStatus !== "available") errors.push(`${lesson.id} needs a matching available active skill`);
+    const primaryNodes = nodes.filter((item) => item.implementedLessonIds?.includes(lesson.id));
+    if (primaryNodes.length !== 1) errors.push(`${lesson.id} needs exactly one primary catalog skill node`);
   }
 
   const byId = new Map(nodes.map((item) => [item.id, item]));

@@ -28,7 +28,7 @@ export interface CurriculumNode {
   kind: CurriculumNodeKind;
   title: string;
   formalTitle?: string;
-  shortDescription: string;
+  shortDescription?: string;
   branchId: string;
   branchIds: string[];
   parentId?: string;
@@ -49,6 +49,7 @@ export type TopicInput = string | {
   title: string;
   formalTitle?: string;
   description?: string;
+  kind?: "topic" | "skill";
   level?: CurriculumLevel;
   status?: CurriculumStatus;
   prerequisiteIds?: string[];

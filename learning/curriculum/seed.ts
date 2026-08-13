@@ -103,6 +103,7 @@ export const seedSkills: Skill[] = [
     representations: ["objects", "structured-dots"],
     prerequisites: requires("skill-cardinality"),
     misconceptions: ["cardinality-spread-means-more"],
+    releaseStatus: "available",
   }),
   defineSkill({
     id: "skill-compare-quantities",
@@ -111,7 +112,9 @@ export const seedSkills: Skill[] = [
     idea: "Two quantities can be compared as more, fewer, or equal.",
     objectives: ["Compare collections by matching or counting"],
     representations: ["objects", "structured-dots", "numerals"],
-    prerequisites: requires("skill-cardinality"),
+    prerequisites: [],
+    misconceptions: ["quantity-comparison-spacing"],
+    releaseStatus: "available",
   }),
   defineSkill({
     id: "skill-recognise-numerals",
@@ -120,6 +123,8 @@ export const seedSkills: Skill[] = [
     idea: "Written numerals are symbols used to name numbers.",
     objectives: ["Identify written numerals and say their number names"],
     representations: ["numerals"],
+    misconceptions: ["numeral-symbol-is-quantity"],
+    releaseStatus: "available",
   }),
   defineSkill({
     id: "skill-connect-numerals-and-quantities",
@@ -129,6 +134,8 @@ export const seedSkills: Skill[] = [
     objectives: ["Match written numerals to collections with the same quantity"],
     representations: ["objects", "structured-dots", "numerals"],
     prerequisites: requires("skill-cardinality", "skill-recognise-numerals"),
+    misconceptions: ["numeral-symbol-is-quantity"],
+    releaseStatus: "available",
   }),
   defineSkill({
     id: "skill-order-numbers",
@@ -141,6 +148,8 @@ export const seedSkills: Skill[] = [
       "skill-compare-quantities",
       "skill-connect-numerals-and-quantities",
     ),
+    misconceptions: ["number-order-neighbour-confusion"],
+    releaseStatus: "available",
   }),
   defineSkill({
     id: "skill-number-line-intuition",
@@ -150,6 +159,8 @@ export const seedSkills: Skill[] = [
     objectives: ["Locate and compare whole numbers on a number line"],
     representations: ["number-line", "numerals"],
     prerequisites: requires("skill-order-numbers"),
+    misconceptions: ["number-line-position-spacing"],
+    releaseStatus: "available",
   }),
   defineSkill({
     id: "skill-compose-decompose-quantities",
@@ -173,6 +184,7 @@ export const seedSkills: Skill[] = [
     objectives: ["Generate and compare multiple decompositions of one quantity"],
     representations: ["objects", "part-whole", "equation"],
     prerequisites: requires("skill-compose-decompose-quantities"),
+    releaseStatus: "available",
   }),
   defineSkill({
     id: "skill-number-bonds",
@@ -185,6 +197,8 @@ export const seedSkills: Skill[] = [
       "skill-compose-decompose-quantities",
       "skill-connect-numerals-and-quantities",
     ),
+    misconceptions: ["number-bond-diagram-roles"],
+    releaseStatus: "available",
   }),
   defineSkill({
     id: "skill-missing-parts",

@@ -22,7 +22,7 @@ export function defineBranch(input: BranchInput): CurriculumNode[] {
       id: track.id,
       kind: "track",
       title: track.title,
-      shortDescription: track.description ?? `A connected path through ${track.title.toLowerCase()}.`,
+      ...(track.description ? { shortDescription: track.description } : {}),
       branchId: input.id,
       parentId: input.id,
       level: track.level ?? input.level,
@@ -35,7 +35,7 @@ export function defineBranch(input: BranchInput): CurriculumNode[] {
         id: moduleInput.id,
         kind: "module",
         title: moduleInput.title,
-        shortDescription: moduleInput.description ?? `Core ideas and methods in ${moduleInput.title.toLowerCase()}.`,
+        ...(moduleInput.description ? { shortDescription: moduleInput.description } : {}),
         branchId: input.id,
         parentId: track.id,
         level: moduleInput.level ?? track.level ?? input.level,
@@ -59,11 +59,9 @@ function topicNode(
   const data = typeof topic === "string" ? { title: topic } : topic;
   return node({
     id: data.id ?? `${parentId}-${slug(data.title)}`,
-    kind: data.implementedSkillId ? "skill" : "topic",
+    kind: data.kind ?? (data.implementedSkillId ? "skill" : "topic"),
     title: data.title,
-    shortDescription:
-      data.description ??
-      `Develop the definitions, examples, and methods that make ${data.title.toLowerCase()} useful.`,
+    ...(data.description ? { shortDescription: data.description } : {}),
     branchId,
     parentId,
     level: data.level ?? defaultLevel,
@@ -80,14 +78,14 @@ function topicNode(
 }
 
 function node(
-  input: Pick<CurriculumNode, "id" | "kind" | "title" | "shortDescription" | "branchId" | "level"> &
+  input: Pick<CurriculumNode, "id" | "kind" | "title" | "branchId" | "level"> &
     Partial<CurriculumNode>,
 ): CurriculumNode {
   return {
     id: input.id,
     kind: input.kind,
     title: input.title,
-    shortDescription: input.shortDescription,
+    ...(input.shortDescription ? { shortDescription: input.shortDescription } : {}),
     branchId: input.branchId,
     branchIds: input.branchIds ?? [input.branchId],
     prerequisiteIds: input.prerequisiteIds ?? [],

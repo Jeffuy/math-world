@@ -64,13 +64,13 @@ export function CurriculumBrowser() {
         <p className="section-kicker">Mathworld&apos;s planned mathematics map</p>
         <h1>From first quantities to the <em>research frontier.</em></h1>
         <p>
-          Browse what is available now and the larger roadmap. Future topics are visible for planning,
-          but only topics marked <b>Available now</b> open a lesson.
+          Browse what is available now and the larger roadmap. Future topics and planned lessons stay visible,
+          but only items marked <b>Available now</b> open a lesson.
         </p>
         <dl className="curriculum-stats" aria-label="Curriculum atlas summary">
           <div><dt>Catalog nodes</dt><dd>{curriculumCatalog.length.toLocaleString("en")}</dd></div>
           <div><dt>Major branches</dt><dd>{curriculumBranches.length}</dd></div>
-          <div><dt>Lessons now</dt><dd>6</dd></div>
+          <div><dt>Lessons now</dt><dd>{curriculumCatalog.filter((node) => node.status === "available" && node.kind === "skill").length}</dd></div>
         </dl>
       </section>
 
@@ -118,7 +118,7 @@ export function CurriculumBrowser() {
             <div>
               <p className="section-kicker">Browse this branch</p>
               <h2 id="branch-drilldown-title">{selectedBranch.title}</h2>
-              <p>{selectedBranch.shortDescription}</p>
+              {selectedBranch.shortDescription && <p>{selectedBranch.shortDescription}</p>}
             </div>
             <div className="curriculum-track-list">
               {trackNodes.map((track) => (
@@ -185,12 +185,12 @@ function CurriculumResult({ node }: { node: CurriculumNode }) {
       <div className="curriculum-result-meta">
         <StatusBadge status={node.status} />
         <span>{titleCase(node.level)}</span>
-        <span>{titleCase(node.kind)}</span>
+        <span>{kindLabel(node)}</span>
       </div>
       <h3>{node.title}</h3>
       {node.formalTitle && <p className="curriculum-formal"><span>Mathematical name</span>{node.formalTitle}</p>}
-      <p>{node.shortDescription}</p>
-      {(prerequisites.length > 0 || unlocks.length > 0 || relatedBranches.length > 0) && (
+      {node.shortDescription && <p>{node.shortDescription}</p>}
+      {node.kind === "skill" && (prerequisites.length > 0 || unlocks.length > 0 || relatedBranches.length > 0) && (
         <details>
           <summary>Connections</summary>
           {prerequisites.length > 0 && <ConnectionList label="Prerequisites" nodes={prerequisites} />}
@@ -201,7 +201,7 @@ function CurriculumResult({ node }: { node: CurriculumNode }) {
       {node.status === "available" && node.implementedLessonIds?.length ? (
         <Link className="curriculum-lesson-link" href="/learn">Open available lesson <span aria-hidden="true">→</span></Link>
       ) : (
-        <p className="curriculum-future-note">Roadmap entry · no playable lesson yet</p>
+        <p className="curriculum-future-note">{node.kind === "skill" ? "Lesson planned" : "Part of the roadmap"}</p>
       )}
     </article>
   );
@@ -227,4 +227,11 @@ function statusLabel(status: string): string {
 
 function titleCase(value: string): string {
   return value.replaceAll("-", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function kindLabel(node: CurriculumNode): string {
+  if (["domain", "track", "course"].includes(node.kind)) return "Area";
+  if (node.kind === "module") return "Group of ideas";
+  if (node.kind === "skill") return node.status === "available" ? "Playable lesson" : "Planned lesson";
+  return "Topic";
 }

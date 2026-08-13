@@ -167,6 +167,12 @@ function isResponseCompatible(step: Lesson["steps"][number]): boolean {
     "part-whole-missing-part-v1": ["choice", "numeric-input"],
     "part-whole-build-v1": ["part-whole-build"],
     "addition-combining-v1": ["choice", "numeric-input"],
+    "quantity-conservation-v1": ["choice"],
+    "numeral-recognition-v1": ["choice"],
+    "quantity-comparison-v1": ["choice"],
+    "number-order-v1": ["ordered-sequence"],
+    "number-line-placement-v1": ["number-line-placement"],
+    "number-bond-missing-part-v1": ["numeric-input"],
   };
   const interactionModes: Record<string, string[]> = {
     choice: ["question", "select-answer", "teach-mascot", "rearrange"],
@@ -174,6 +180,7 @@ function isResponseCompatible(step: Lesson["steps"][number]): boolean {
     "touch-sequence": ["question", "touch-count"],
     "ordered-sequence": ["question"],
     "part-whole-build": ["question", "part-whole-builder"],
+    "number-line-placement": ["question"],
   };
   return (
     generatorModes[assessment.generatorId]?.includes(assessment.responseMode) ===

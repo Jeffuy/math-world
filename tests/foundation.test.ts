@@ -61,6 +61,20 @@ test("the learning interface preserves a reduced-motion path", async () => {
   assert.match(lessonPlayer, /initial=\{reduceMotion \? false/);
 });
 
+test("number-line placement has explicit keyboard and alternative controls", async () => {
+  const numberLine = await readFile(
+    new URL("components/learning/number-line.tsx", root),
+    "utf8",
+  );
+
+  assert.match(numberLine, /type="range"/);
+  assert.match(numberLine, /onKeyDown=\{handleKeyDown\}/);
+  assert.match(numberLine, /ArrowLeft/);
+  assert.match(numberLine, /ArrowRight/);
+  assert.match(numberLine, />Move left<\/button>/);
+  assert.match(numberLine, />Move right<\/button>/);
+});
+
 test("the future catalog stays out of landing and lesson entry modules", async () => {
   const landing = await readFile(new URL("app/page.tsx", root), "utf8");
   const learn = await readFile(new URL("app/learn/page.tsx", root), "utf8");
