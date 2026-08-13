@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ObjectGroup } from "@/components/learning/object-group";
 import { Mascot } from "@/components/mascot/mascot";
 import { MathExpression } from "@/components/math/math-expression";
@@ -10,6 +10,11 @@ import type {
   LessonStep,
 } from "@/learning/domain/types";
 import { resolveExercisePresentation } from "@/learning/exercises/presentation";
+import { briefVisualExposureMs } from "@/learning/exercises/brief-visual";
+import {
+  markedObjectIndexes,
+  uniqueTouchedObjectIds,
+} from "@/learning/exercises/touch-history";
 
 interface LessonInteractionProps {
   step: LessonStep;
@@ -284,6 +289,7 @@ function AssessmentScene({
   exercise: GeneratedExercise | null;
 }) {
   const content = exercise?.payload ?? step.content;
+  if (step.interaction === "brief-visual") return null;
   if (
     exercise?.response.mode === "touch-sequence" ||
     exercise?.response.mode === "ordered-sequence" ||
@@ -333,11 +339,14 @@ function ResponseControl({
         </div>
       );
     case "numeric-input":
-      return (
-        <NumericResponseControl
+      return exercise.payload.briefVisual ? (
+        <BriefVisualResponseControl
           disabled={disabled}
+          exercise={exercise}
           onRespond={onRespond}
         />
+      ) : (
+        <NumericResponseControl disabled={disabled} onRespond={onRespond} />
       );
     case "touch-sequence":
       return (
@@ -371,13 +380,21 @@ function ResponseControl({
 function NumericResponseControl({
   disabled,
   onRespond,
+  visualMode,
 }: {
   disabled: boolean;
   onRespond: (response: LearnerResponse) => void;
+  visualMode?: "brief" | "persistent";
 }) {
   const [value, setValue] = useState("");
   function submit(): void {
-    if (value.trim()) onRespond({ mode: "numeric-input", value });
+    if (value.trim()) {
+      onRespond({
+        mode: "numeric-input",
+        value,
+        ...(visualMode ? { visualMode } : {}),
+      });
+    }
   }
   return (
     <form
@@ -412,6 +429,82 @@ function NumericResponseControl({
   );
 }
 
+function BriefVisualResponseControl({
+  disabled,
+  exercise,
+  onRespond,
+}: {
+  disabled: boolean;
+  exercise: GeneratedExercise;
+  onRespond: (response: LearnerResponse) => void;
+}) {
+  const exposureMs = exercise.payload.briefVisual
+    ? briefVisualExposureMs(exercise.payload)
+    : 0;
+  const [persistent, setPersistent] = useState(false);
+  const [phase, setPhase] = useState<"ready" | "visible" | "hidden">("ready");
+
+  useEffect(() => {
+    if (phase !== "visible" || persistent) return;
+    const timer = window.setTimeout(() => setPhase("hidden"), exposureMs);
+    return () => window.clearTimeout(timer);
+  }, [exposureMs, persistent, phase]);
+
+  return (
+    <div className="brief-visual-response">
+      <div className="brief-visual-stage" aria-live="polite">
+        {phase === "ready" ? (
+          <>
+            <strong>Ready?</strong>
+            <p>The pattern will stay for a comfortable brief look. Take as long as you need to answer after it hides.</p>
+            <button
+              className="button button-primary"
+              disabled={disabled}
+              onClick={() => setPhase("visible")}
+              type="button"
+            >
+              Show pattern
+            </button>
+            {exercise.payload.briefVisual?.allowPersistentView && (
+              <label className="persistent-view-option">
+                <input
+                  checked={persistent}
+                  disabled={disabled}
+                  onChange={(event) => setPersistent(event.target.checked)}
+                  type="checkbox"
+                />
+                <span><b>Keep pattern visible</b><small>This accessible mode supports practice but is not direct subitising evidence.</small></span>
+              </label>
+            )}
+          </>
+        ) : phase === "visible" ? (
+          <ObjectGroup
+            arrangement={exercise.payload.arrangement}
+            label={`${exercise.payload.quantity ?? 0} sparks in a structured pattern`}
+            quantity={exercise.payload.quantity ?? 0}
+          />
+        ) : (
+          <div className="brief-visual-hidden">
+            <span aria-hidden="true">◇</span>
+            <strong>Pattern hidden</strong>
+            <p>There is no timer now.</p>
+          </div>
+        )}
+      </div>
+      {phase !== "ready" && (
+        <>
+          <p className="brief-visual-question">How many?</p>
+          <NumericResponseControl
+            disabled={disabled || phase === "visible" && !persistent}
+            onRespond={onRespond}
+            visualMode={persistent ? "persistent" : "brief"}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
 function TouchSequenceControl({
   disabled,
   definition,
@@ -423,38 +516,43 @@ function TouchSequenceControl({
   exercise: GeneratedExercise;
   onRespond: (response: LearnerResponse) => void;
 }) {
-  const [touchedIds, setTouchedIds] = useState<string[]>([]);
-  const touched = new Set(
-    touchedIds.map((id) => definition.targetIds.indexOf(id)),
-  );
-  function toggle(index: number): void {
+  const [touchHistory, setTouchHistory] = useState<string[]>([]);
+  const markedIds = uniqueTouchedObjectIds(touchHistory);
+  const touched = markedObjectIndexes(definition.targetIds, touchHistory);
+  function touch(index: number): void {
     const id = definition.targetIds[index]!;
-    setTouchedIds((current) =>
-      current.includes(id)
-        ? current.filter((candidate) => candidate !== id)
-        : [...current, id],
-    );
+    setTouchHistory((current) => [...current, id]);
   }
   return (
     <div className="touch-response">
       <ObjectGroup
         arrangement={exercise.payload.arrangement}
         label={`${definition.targetIds.length} objects to count`}
-        {...(!disabled ? { onTouch: toggle } : {})}
+        {...(!disabled ? { onTouch: touch } : {})}
         quantity={definition.targetIds.length}
         touched={touched}
       />
       <p className="count-readout" aria-live="polite">
-        <strong>{touchedIds.length}</strong> of {definition.targetIds.length} marked once
+        <strong>{markedIds.length}</strong> of {definition.targetIds.length} marked · {touchHistory.length} touches
       </p>
-      <button
-        className="button button-primary response-submit"
-        disabled={disabled || touchedIds.length === 0}
-        onClick={() => onRespond({ mode: "touch-sequence", touchedIds })}
-        type="button"
-      >
-        Check counting path
-      </button>
+      <div className="touch-response-actions">
+        <button
+          className="button button-primary response-submit"
+          disabled={disabled || touchHistory.length === 0}
+          onClick={() => onRespond({ mode: "touch-sequence", touchHistory })}
+          type="button"
+        >
+          Check counting path
+        </button>
+        <button
+          className="button button-quiet"
+          disabled={disabled || touchHistory.length === 0}
+          onClick={() => setTouchHistory([])}
+          type="button"
+        >
+          Reset count
+        </button>
+      </div>
     </div>
   );
 }

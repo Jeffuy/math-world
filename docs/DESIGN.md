@@ -19,6 +19,8 @@ Mathworld should feel warm, intelligent, and quietly playful—closer to a thoug
 - Motion may reveal a new state or mathematical transformation; it must not be required to infer the mathematics.
 - Teaching explanations and worked examples remain concise, use one highlighted relationship, and expose no fake answer control.
 - Numeric production preserves the entered value after feedback. Construction tasks preserve the current arrangement so the learner can revise it.
+- Touch counting separates marked objects from ordered touch history. Touching a marked object records another touch; **Reset count** starts a new attempt.
+- Brief visual quantity checks have a calm ready state, no countdown, no speed score, and no time pressure after the pattern hides.
 
 ## Representations
 
@@ -30,6 +32,12 @@ Object layouts should support counting paths and grouping without making the ans
 
 Pip is a replaceable CSS character and a pedagogical role. Pip may model a strategy, voice a plausible misconception, ask the learner to explain, or receive a correction. Pip must never provide information required to interpret the mathematics solely through decoration or animation.
 
+## Language
+
+Foundation copy is brief, respectful, and age-neutral. Instructions prefer concrete actions such as “Touch each dot once” and “How many?” Internal terms and formal names belong in metadata or the optional curriculum detail, not in the primary beginner instruction. See [LANGUAGE.md](./LANGUAGE.md).
+
+The curriculum atlas shows a plain title first and an optional **Mathematical name** second. Status labels always distinguish **Available now**, **Coming soon**, **Planned**, and **Research frontier**. Branch and module selection progressively discloses bounded result groups rather than expanding the whole atlas.
+
 ## Responsive behaviour
 
 Design from narrow screens outward. Lesson selection stacks, context moves above the activity, diagrams reflow without clipping, answer choices become full-width, and decorative content disappears before mathematical content. Interactive targets should remain at least about 44 CSS pixels.
@@ -40,4 +48,6 @@ Use semantic headings, landmarks, buttons, lists, progressbar semantics, visible
 
 CSS honours `prefers-reduced-motion`; Motion components use `useReducedMotion`. Reduced motion removes transitions without hiding changes of mathematical state. User-facing language is currently English.
 
-Numeric input uses a labelled native input, decimal keyboard hint, visible focus, and Enter submission. Touch-sequence targets expose counted state and can be toggled to revise. Ordered sequences use labelled earlier/later buttons instead of requiring drag. Part-whole builds use large move controls. All response modes retain practical 44-pixel targets on narrow screens.
+Numeric input uses a labelled native input, decimal keyboard hint, visible focus, and Enter submission. Touch-sequence targets expose marked state but do not toggle history away; reset is the explicit revision action. Ordered sequences use labelled earlier/later buttons instead of requiring drag. Part-whole builds use large move controls. All response modes retain practical 44-pixel targets on narrow screens.
+
+Brief visual checks provide **Keep pattern visible** for learners who need it and explain the evidence limitation in plain language.

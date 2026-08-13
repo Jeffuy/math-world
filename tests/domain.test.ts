@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { arePrerequisitesMet, validateCurriculum } from "@/learning/curriculum/graph";
+import { curriculumBranches, curriculumCatalog } from "@/learning/catalog";
+import { searchCurriculum } from "@/learning/catalog/search";
+import { validateCurriculumCatalog } from "@/learning/catalog/validate";
 import { seedSkillById, seedSkills } from "@/learning/curriculum/seed";
 import type {
   Attempt,
@@ -12,6 +15,8 @@ import type {
   SkillState,
 } from "@/learning/domain/types";
 import { generateExerciseForStep } from "@/learning/exercises/generators";
+import { shouldHideBriefVisual } from "@/learning/exercises/brief-visual";
+import { markedObjectIndexes, uniqueTouchedObjectIds } from "@/learning/exercises/touch-history";
 import { resolveExercisePresentation } from "@/learning/exercises/presentation";
 import {
   normalizeNumericInput,
@@ -19,6 +24,7 @@ import {
 } from "@/learning/exercises/validation";
 import { seedLessonById, seedLessons } from "@/learning/lessons/seed";
 import { validateLessons } from "@/learning/lessons/validate";
+import { validateLessonLanguage } from "@/learning/language/validation";
 import { isEvidenceProfileEligible } from "@/learning/mastery/evidence-eligibility";
 import {
   createInitialSkillState,
@@ -26,6 +32,12 @@ import {
   updateMastery,
 } from "@/learning/mastery/update-mastery";
 import { MAX_XP_PER_EXERCISE } from "@/learning/progress/rewards";
+import {
+  applyPlacementResponse,
+  beginFoundationPlacement,
+  placementChallengeAt,
+  placementChallengeCount,
+} from "@/learning/placement/foundation-placement";
 import {
   applyExerciseAttempt,
   completeLessonStep,
@@ -65,9 +77,13 @@ function responseFor(exercise: GeneratedExercise): LearnerResponse {
     case "choice":
       return { mode: "choice", value: exercise.response.expectedValue };
     case "numeric-input":
-      return { mode: "numeric-input", value: String(exercise.response.expectedValue) };
+      return {
+        mode: "numeric-input",
+        value: String(exercise.response.expectedValue),
+        ...(exercise.payload.briefVisual ? { visualMode: "brief" as const } : {}),
+      };
     case "touch-sequence":
-      return { mode: "touch-sequence", touchedIds: exercise.response.targetIds };
+      return { mode: "touch-sequence", touchHistory: exercise.response.targetIds };
     case "ordered-sequence":
       return { mode: "ordered-sequence", values: exercise.response.expectedSequence };
     case "part-whole-build": {
@@ -213,6 +229,53 @@ test("six lessons explicitly separate teaching, assessment, consolidation, and r
   }
 });
 
+test("foundation language is explicit, short, and free of internal curriculum wording", () => {
+  assert.deepEqual(validateLessonLanguage(seedLessons), { isValid: true, errors: [] });
+  assert.ok(seedLessons.every((lesson) => lesson.languageLevel === "minimal"));
+  const learnerCopy = seedLessons.map((lesson) => `${lesson.title} ${lesson.summary} ${lesson.objective}`).join(" ");
+  assert.doesNotMatch(learnerCopy, /mastery evidence|response mode|prerequisite graph|coordinate touching/i);
+});
+
+test("the separate curriculum atlas is comprehensive, valid, and maps only real available lessons", () => {
+  assert.equal(curriculumCatalog.length, 1_879);
+  assert.equal(curriculumBranches.length, 32);
+  assert.deepEqual(
+    validateCurriculumCatalog(curriculumCatalog, seedSkills, seedLessons),
+    { isValid: true, errors: [] },
+  );
+  const available = curriculumCatalog.filter((node) => node.status === "available");
+  assert.equal(available.length, 6);
+  assert.deepEqual(
+    new Set(available.flatMap((node) => node.implementedLessonIds ?? [])),
+    new Set(seedLessons.map((lesson) => lesson.id)),
+  );
+  assert.ok(curriculumCatalog.filter((node) => node.status !== "available").every((node) => !node.implementedSkillId && !node.implementedLessonIds));
+});
+
+test("catalog coverage guards major mathematical families", () => {
+  const expected = [
+    "Arithmetic and Number", "Algebra and Precalculus", "Geometry", "Trigonometry", "Analysis and Calculus",
+    "Linear Algebra", "Differential and Functional Equations", "Real Analysis", "Complex Analysis", "Abstract Algebra",
+    "Number Theory", "Combinatorics", "Graph Theory", "General Topology", "Differential Geometry", "Algebraic Geometry",
+    "Category Theory and Homological Algebra", "Mathematical Logic", "Set Theory", "Measure Theory and Integration",
+    "Functional Analysis", "Probability", "Statistics", "Stochastic Processes", "Numerical Analysis",
+    "Optimization", "Operations Research", "Control Theory", "Information Theory", "Coding Theory", "Cryptography",
+    "Theoretical Computer Science", "Machine Learning Mathematics", "Mathematical Physics", "Mathematical Finance",
+    "Actuarial Mathematics", "Game Theory and Mathematical Economics", "Mathematical Biology and Medicine",
+  ];
+  const titles = new Set(curriculumCatalog.map((node) => node.title));
+  for (const title of expected) assert.ok(titles.has(title), `missing catalog family: ${title}`);
+});
+
+test("catalog search supports plain names, formal names, and academic aliases", () => {
+  assert.equal(searchCurriculum(curriculumCatalog, "cardinality")[0]?.id, "foundation-cardinality");
+  assert.match(searchCurriculum(curriculumCatalog, "ODE")[0]?.title ?? "", /Ordinary differential equations|Ordinary Differential Equations/);
+  assert.equal(searchCurriculum(curriculumCatalog, "VC dimension")[0]?.title, "VC dimension");
+  assert.equal(searchCurriculum(curriculumCatalog, "Galois")[0]?.title, "Galois theory");
+  assert.equal(searchCurriculum(curriculumCatalog, "Galois cohomology")[0]?.title, "Galois cohomology");
+  assert.ok(searchCurriculum(curriculumCatalog, "Navier Stokes").some((node) => node.title === "Navier–Stokes equations"));
+});
+
 test("lesson validation rejects incompatible response modes and false transfer", () => {
   const invalidStep = {
     ...guidedStep,
@@ -296,9 +359,60 @@ test("touch sequence validates exact one-to-one interaction history", () => {
   assert.equal(exercise.response.mode, "touch-sequence");
   if (exercise.response.mode !== "touch-sequence") return;
   const ids = exercise.response.targetIds;
-  assert.equal(validateResponse(exercise, { mode: "touch-sequence", touchedIds: ids }).isCorrect, true);
-  assert.equal(validateResponse(exercise, { mode: "touch-sequence", touchedIds: ids.slice(0, -1) }).issue, "skipped-object");
-  assert.equal(validateResponse(exercise, { mode: "touch-sequence", touchedIds: [...ids, ids[0]!] }).issue, "repeated-object");
+  assert.equal(validateResponse(exercise, { mode: "touch-sequence", touchHistory: ids }).isCorrect, true);
+  assert.equal(validateResponse(exercise, { mode: "touch-sequence", touchHistory: ids.slice(0, -1) }).issue, "skipped-object");
+  const repeatedHistory = [ids[0]!, ids[1]!, ids[1]!, ...ids.slice(2)];
+  const repeated = validateResponse(exercise, { mode: "touch-sequence", touchHistory: repeatedHistory });
+  assert.equal(repeated.issue, "repeated-object");
+  assert.deepEqual(repeated.normalizedResponse, { mode: "touch-sequence", touchHistory: repeatedHistory });
+  assert.deepEqual(uniqueTouchedObjectIds(repeatedHistory), ids);
+  assert.deepEqual([...markedObjectIndexes(ids, repeatedHistory)], ids.map((_, index) => index));
+});
+
+test("brief visual subitising hides after a configurable exposure without timing the answer", () => {
+  const steps = [
+    ...subitizingLesson.steps,
+    subitizingLesson.consolidationSteps.independentPractice,
+    subitizingLesson.consolidationSteps.transferPractice,
+    subitizingLesson.reviewStep,
+  ].filter((step) => step.assessment?.evidenceQuality === "direct");
+  assert.ok(steps.every((step) => step.interaction === "brief-visual"));
+  for (const step of steps) {
+    assert.equal(step.content.briefVisual?.exposureMs, 1_500);
+    assert.equal(step.content.briefVisual?.allowPersistentView, true);
+  }
+  assert.equal(shouldHideBriefVisual(1_499, 1_500, false), false);
+  assert.equal(shouldHideBriefVisual(1_500, 1_500, false), true);
+  assert.equal(shouldHideBriefVisual(10_000, 1_500, true), false);
+
+  const directStep = subitizingLesson.consolidationSteps.independentPractice;
+  const exercise = generateExerciseForStep(subitizingLesson, directStep, subitizingLesson.initialSeed);
+  assert.equal("responseTimeMs" in exercise, false);
+  assert.equal(exercise.response.mode, "numeric-input");
+  if (exercise.response.mode !== "numeric-input") return;
+  const persistent: LearnerResponse = {
+    mode: "numeric-input",
+    value: String(exercise.response.expectedValue),
+    visualMode: "persistent",
+  };
+  const applied = applyExerciseAttempt({
+    progress: createGuestProgress(),
+    lessonId: subitizingLesson.id,
+    initialSeed: subitizingLesson.initialSeed,
+    exercise,
+    skill: subitizingSkill,
+    response: persistent,
+    validation: validateResponse(exercise, persistent),
+    evidenceType: "independent",
+    representation: directStep.representation,
+    hintsUsed: 0,
+    strongestHintLevel: 0,
+    attemptId: "persistent-subitising",
+    attemptedAt: "2026-08-12T12:00:00.000Z",
+  });
+  assert.equal(applied.acceptedForCompletion, true);
+  assert.equal(applied.acceptedForMastery, false);
+  assert.equal(applied.attempt.evidenceQuality, "supporting");
 });
 
 test("ordered sequence validates order, repetition, and completeness", () => {
@@ -563,6 +677,65 @@ test("guided selection begins at foundations, waits after proficiency, and prior
     selectNextActivity(seedSkills, seedLessons, proficient, new Date("2026-08-11T00:00:00.000Z"))?.kind,
     "delayed-review",
   );
+});
+
+test("foundation placement keeps a fresh start available and grants provisional proficiency only", () => {
+  const fresh = createGuestProgress(new Date("2026-08-12T00:00:00.000Z"));
+  assert.equal(fresh.placement.status, "not-started");
+  assert.equal(selectNextActivity(seedSkills, seedLessons, fresh)?.lessonId, subitizingLesson.id);
+
+  let progress = beginFoundationPlacement(fresh);
+  assert.equal(progress.placement.status, "in-progress");
+  for (let index = 0; index < placementChallengeCount; index += 1) {
+    const challenge = placementChallengeAt(index)!;
+    const response = responseFor(challenge.exercise);
+    const applied = applyPlacementResponse({
+      progress,
+      challenge,
+      response,
+      validation: validateResponse(challenge.exercise, response),
+      attemptId: `placement-${index}`,
+      attemptedAt: `2026-08-12T12:00:0${index}.000Z`,
+    });
+    assert.equal(applied.passed, true);
+    progress = applied.progress;
+  }
+  assert.equal(progress.placement.status, "completed");
+  assert.equal(progress.placement.recommendedSkillId, null);
+  assert.equal(progress.totalXp, 0);
+  for (const lesson of seedLessons) {
+    const state = progress.skillStates[lesson.skillId]!;
+    assert.equal(state.status, "proficient");
+    assert.equal(state.proficiencySource, "placement");
+    assert.equal(state.masteredAt, null);
+    assert.ok(state.reviewDueAt);
+  }
+});
+
+test("placement stops at a missing foundation and accessible persistent viewing cannot skip it", () => {
+  let progress = beginFoundationPlacement(createGuestProgress());
+  const challenge = placementChallengeAt(0)!;
+  assert.equal(challenge.exercise.response.mode, "numeric-input");
+  if (challenge.exercise.response.mode !== "numeric-input") return;
+  const response: LearnerResponse = {
+    mode: "numeric-input",
+    value: String(challenge.exercise.response.expectedValue),
+    visualMode: "persistent",
+  };
+  const applied = applyPlacementResponse({
+    progress,
+    challenge,
+    response,
+    validation: validateResponse(challenge.exercise, response),
+    attemptId: "placement-accessible",
+    attemptedAt: "2026-08-12T12:00:00.000Z",
+  });
+  progress = applied.progress;
+  assert.equal(applied.passed, false);
+  assert.equal(applied.evidenceWasDirect, false);
+  assert.equal(progress.placement.status, "completed");
+  assert.equal(progress.placement.recommendedSkillId, subitizingSkill.id);
+  assert.equal(progress.skillStates[subitizingSkill.id], undefined);
 });
 
 test("XP is capped per exercise and replay adds no mastery evidence", () => {

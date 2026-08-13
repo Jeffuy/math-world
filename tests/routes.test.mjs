@@ -45,9 +45,21 @@ test("the guest learning route renders without external infrastructure", async (
   const html = await response.text();
   assert.equal(response.status, 200);
   assert.match(html, /Continue learning/);
-  assert.match(html, /See a small amount as a whole/);
+  assert.match(html, /See small groups at a glance/);
   assert.match(html, /Explore the lesson library/);
   assert.match(html, /Progress stays on this device/);
+  assert.doesNotMatch(html, /sign in|create account|password/i);
+});
+
+test("the curriculum atlas renders truthful roadmap status without an authentication gate", async () => {
+  const response = await fetch(`${baseUrl}/curriculum`);
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(html, /From first quantities to the/);
+  assert.match(html, /Available now/);
+  assert.match(html, /Research frontier/);
+  assert.match(html, /1,879/);
+  assert.match(html, /Search mathematics/);
   assert.doesNotMatch(html, /sign in|create account|password/i);
 });
 

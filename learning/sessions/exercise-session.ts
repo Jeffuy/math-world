@@ -13,6 +13,7 @@ import type {
 } from "@/learning/domain/types";
 import { arePrerequisitesMet } from "@/learning/curriculum/graph";
 import { isEvidenceProfileEligible } from "@/learning/mastery/evidence-eligibility";
+import { evidenceQualityForResponse } from "@/learning/mastery/response-evidence";
 import { createInitialSkillState, updateMastery } from "@/learning/mastery/update-mastery";
 import { isDelayedReviewDue } from "@/learning/mastery/update-mastery";
 import { rewardForXpMilestone, xpForExerciseAttempt } from "@/learning/progress/rewards";
@@ -115,8 +116,12 @@ export function applyExerciseAttempt(
     input.skill,
     input.progress.skillStates,
   );
-  const profileEligible = isEvidenceProfileEligible(
+  const responseEvidenceQuality = evidenceQualityForResponse(
     input.exercise,
+    input.response,
+  );
+  const profileEligible = isEvidenceProfileEligible(
+    { ...input.exercise, evidenceQuality: responseEvidenceQuality },
     input.evidenceType,
   );
   const reviewEligible =
@@ -137,7 +142,7 @@ export function applyExerciseAttempt(
     response: input.response,
     validation: input.validation,
     evidenceType: input.evidenceType,
-    evidenceQuality: input.exercise.evidenceQuality,
+    evidenceQuality: responseEvidenceQuality,
     representation: input.representation,
     hintsUsed: input.hintsUsed,
     strongestHintLevel: input.strongestHintLevel,

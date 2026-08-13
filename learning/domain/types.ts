@@ -15,7 +15,10 @@ export type MasteryEvidenceType =
   | "independent"
   | "transfer"
   | "misconception-recovery"
+  | "placement"
   | "delayed-review";
+
+export type LanguageComplexity = "visual" | "minimal" | "plain" | "formal";
 
 export type HintLevel = 1 | 2 | 3 | 4;
 
@@ -70,6 +73,7 @@ export type LessonInteractionKind =
   | "explanation"
   | "worked-example"
   | "notice"
+  | "brief-visual"
   | "touch-count"
   | "rearrange"
   | "part-whole-builder"
@@ -141,6 +145,10 @@ export interface LessonStepContent {
   explanation?: TeachingExplanation;
   workedExample?: WorkedExample;
   requireDifferentDecomposition?: boolean;
+  briefVisual?: {
+    exposureMs: number;
+    allowPersistentView: boolean;
+  };
 }
 
 export interface StepAssessment {
@@ -161,6 +169,7 @@ export interface LessonStep {
   title: string;
   prompt: string;
   guidance: string;
+  languageLevel?: LanguageComplexity;
   interaction: LessonInteractionKind;
   representation: RepresentationKind;
   content: LessonStepContent;
@@ -175,6 +184,7 @@ export interface Lesson {
   title: string;
   summary: string;
   objective: string;
+  languageLevel: LanguageComplexity;
   initialSeed: number;
   steps: LessonStep[];
   consolidationSteps: {
@@ -224,8 +234,12 @@ export type ResponseDefinition =
 
 export type LearnerResponse =
   | { mode: "choice"; value: string }
-  | { mode: "numeric-input"; value: string }
-  | { mode: "touch-sequence"; touchedIds: string[] }
+  | {
+      mode: "numeric-input";
+      value: string;
+      visualMode?: "brief" | "persistent";
+    }
+  | { mode: "touch-sequence"; touchHistory: string[] }
   | { mode: "ordered-sequence"; values: string[] }
   | { mode: "part-whole-build"; partA: number; partB: number };
 
@@ -322,6 +336,15 @@ export interface SkillState {
   proficientAt: string | null;
   reviewDueAt: string | null;
   masteredAt: string | null;
+  proficiencySource: "learning" | "placement" | null;
+}
+
+export interface PlacementState {
+  status: "not-started" | "in-progress" | "completed";
+  currentChallengeIndex: number;
+  successfulSkillIds: string[];
+  recommendedSkillId: string | null;
+  completedAt: string | null;
 }
 
 export interface LearnerProgress {
@@ -333,6 +356,7 @@ export interface LearnerProgress {
   lessonSessions: Record<string, LessonSessionState>;
   attempts: Attempt[];
   rewards: Reward[];
+  placement: PlacementState;
   updatedAt: string;
 }
 

@@ -1,6 +1,7 @@
 import type { Lesson, Skill } from "@/learning/domain/types";
 import { isRegisteredGeneratorId } from "@/learning/exercises/generators";
 import { misconceptions } from "@/learning/misconceptions/catalog";
+import { validateLessonLanguage } from "@/learning/language/validation";
 
 export interface LessonValidation {
   isValid: boolean;
@@ -12,6 +13,7 @@ export function validateLessons(
   skills: Skill[],
 ): LessonValidation {
   const errors: string[] = [];
+  errors.push(...validateLessonLanguage(lessons).errors);
   const skillIds = new Set(skills.map((skill) => skill.id));
   const misconceptionIds = new Set(
     misconceptions.map((misconception) => misconception.id),
@@ -92,6 +94,15 @@ export function validateLessons(
       }
       const { min, max } = step.assessment.difficulty.quantityRange;
       if (min < 0 || max < min) errors.push(`${step.id} has an invalid quantity range`);
+      if (step.interaction === "brief-visual") {
+        const briefVisual = step.content.briefVisual;
+        if (!briefVisual || briefVisual.exposureMs < 500 || briefVisual.exposureMs > 5_000) {
+          errors.push(`${step.id} needs a comfortable configurable brief exposure`);
+        }
+        if (step.assessment.responseMode !== "numeric-input") {
+          errors.push(`${step.id} brief visual needs numeric production`);
+        }
+      }
 
       if (
         ["transfer", "delayed-review"].includes(step.assessment.evidenceType) &&
@@ -159,7 +170,7 @@ function isResponseCompatible(step: Lesson["steps"][number]): boolean {
   };
   const interactionModes: Record<string, string[]> = {
     choice: ["question", "select-answer", "teach-mascot", "rearrange"],
-    "numeric-input": ["question"],
+    "numeric-input": ["question", "brief-visual"],
     "touch-sequence": ["question", "touch-count"],
     "ordered-sequence": ["question"],
     "part-whole-build": ["question", "part-whole-builder"],

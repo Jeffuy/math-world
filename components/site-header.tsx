@@ -10,6 +10,7 @@ export function SiteHeader({ compact = false }: { compact?: boolean }) {
         </Link>
         <nav aria-label="Main navigation">
           {!compact && <Link href="/#how-it-works">How it works</Link>}
+          <Link href="/curriculum">Curriculum</Link>
           <Link className="header-learn-link" href={compact ? "/" : "/learn"}>
             {compact ? "Leave lesson" : "Start learning"}
             <span aria-hidden="true">→</span>

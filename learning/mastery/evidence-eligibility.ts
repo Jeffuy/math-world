@@ -8,7 +8,7 @@ export function isEvidenceProfileEligible(
   evidenceType: MasteryEvidenceType,
 ): boolean {
   if (
-    ["independent", "transfer", "delayed-review"].includes(evidenceType) &&
+    ["independent", "transfer", "placement", "delayed-review"].includes(evidenceType) &&
     exercise.evidenceQuality !== "direct"
   ) {
     return false;

@@ -25,6 +25,8 @@ Playfulness should lower anxiety and invite experimentation. It must never repla
 15. The current product is local-first and has no authentication, backend learner service, runtime AI, database, or deployment configuration.
 16. Teaching, practice, assessment, consolidation, and delayed review are distinct product moments. A screen may teach without asking a fake question.
 17. Evidence should come from the learner behaviour that demonstrates the concept: touching each object once, constructing an order, building parts, or producing a number when those are the intended capabilities.
+18. Mathematical complexity and language complexity are separate. Foundation mathematics uses visual or minimal, age-neutral language; formal names follow the experienced idea.
+19. The active learning graph contains implemented journeys. The public curriculum atlas is a broader, explicitly status-labelled roadmap and must never make planned content appear playable.
 
 ## Current foundation
 
@@ -35,10 +37,15 @@ The current foundation includes:
 - reusable explanation, worked-example, object, rearrangement, touch-count, ordered-sequence, part-whole, group-combining, numeric-input, choice, reflection, and teach-the-mascot interactions;
 - data-defined teaching purposes, representations, response modes, difficulty, evidence quality, progressive hints, and misconception targets;
 - deterministic assessed exercises, device-local progress, and separate effort and mastery systems.
+- a brief-visual subitising interaction with a persistent-view accessibility alternative whose evidence is classified honestly;
+- a foundation placement path that can establish provisional proficiency across the six released journeys without granting retained mastery;
+- a public `/curriculum` atlas spanning first quantities through research-frontier mathematics, separate from the lesson runtime.
 
 `/learn` opens on one recommended activity rather than a course catalogue. Due retention checks come first, unfinished teaching comes next, and new concepts open only when their foundations are proficient. After a teaching journey, deterministic consolidation requests only the missing independent, transfer, or misconception-recovery evidence instead of replaying the tutorial. The lesson library remains secondary exploration; exploring a blocked concept may earn effort XP but cannot create mastery evidence.
 
 The concept map is broader than the released lesson library on purpose. It establishes prerequisite structure without pretending that the unreleased concepts already have teaching content.
+
+The complete curriculum catalog extends that distinction. It is Mathworld's planned mathematics map, not a claim that all mathematics is permanently complete or currently taught. Catalog statuses are `available`, `coming-soon`, `planned`, and `research-frontier`; only `available` nodes may link to playable lessons.
 
 ## Explicit non-goals
 

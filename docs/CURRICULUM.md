@@ -1,5 +1,12 @@
 # Curriculum
 
+Mathworld has two related curriculum structures:
+
+- the **active mastery graph** in `learning/curriculum/`, containing concepts used by implemented learning journeys;
+- the **curriculum catalog** in `learning/catalog/`, containing the long-term roadmap from first quantities to the research frontier.
+
+A catalog node may link to an active skill and lesson only when its status is `available`. Planned nodes are searchable and browsable, but never playable.
+
 ## Graph model
 
 Every `Skill` names one mathematical idea, useful representations, learning objectives, known misconceptions, mastery gates, and explicit prerequisite edges. A skill does not carry a scalar generator difficulty.
@@ -49,6 +56,7 @@ The three counting foundations are parallel roots; none is fabricated as a prere
 - `learning/exercises/generators/` turns a lesson step plus seed into a concrete exercise.
 - `learning/exercises/validation.ts` evaluates typed learner responses without UI knowledge.
 - `learning/misconceptions/` owns diagnoses and targeted remediation.
+- `learning/catalog/` owns the modular public atlas, academic aliases, hierarchy, cross-branch prerequisites, implementation status, search, and catalog validation.
 
 React may interpret interaction kinds and display representations. It must not contain skill-specific answers, number-generation rules, misconception diagnosis, or mastery weights.
 
@@ -57,6 +65,16 @@ React may interpret interaction kinds and display representations. It must not c
 When adding a concept, define the mathematical idea and prerequisite evidence first. Then identify useful representations and likely misconceptions. Only then author a lesson sequence and registered deterministic generator where assessment is needed.
 
 New content should earn its place by teaching a relationship or exposing a misconception. Do not expand the map with arbitrary ranges such as “add within 10” and “add within 20” when the mathematical idea is unchanged. A released concept needs a focused teaching journey, independent and transfer consolidation steps, and a separately authored delayed-review step. Every assessment must use a response behaviour and evidence quality that honestly measure its concept.
+
+## Catalog graph and branching
+
+The catalog has a browsing hierarchy (`domain → track → module → topic or skill`) and a separate prerequisite graph. Primary parentage makes browsing understandable; prerequisite and related edges may cross any branch. Unlocks are computed as reverse prerequisite edges.
+
+After shared foundations and proof language, the roadmap branches into algebra, analysis, geometry, discrete mathematics, probability, computation, optimization, physics, economics, biology, and other mathematical sciences. Multi-branch areas state their actual inputs: machine learning links linear algebra, probability, statistics, calculus, optimization, and numerical computing; differential geometry links linear algebra, multivariable calculus, real analysis, and topology; algebraic geometry links abstract algebra, commutative algebra, topology, and category theory.
+
+Conceptual depth uses `foundations`, `elementary`, `intermediate`, `pre-university`, `undergraduate`, `advanced-undergraduate`, `graduate`, `advanced-graduate`, `research-preparation`, and `research-frontier`. These are not ages or school grades.
+
+See [CURRICULUM-COVERAGE.md](./CURRICULUM-COVERAGE.md) for the external audit and maintenance process.
 
 ## Determinism
 

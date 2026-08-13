@@ -11,7 +11,7 @@ npm run test
 npm run build
 ```
 
-`npm run test` runs domain and foundation tests, creates a normal Next.js production build, starts it locally, and verifies `/` and `/learn`. Fix failures rather than merely reporting them. Keep `package-lock.json` aligned with `package.json`.
+`npm run test` runs domain and foundation tests, creates a normal Next.js production build, starts it locally, and verifies `/`, `/learn`, and `/curriculum`. Fix failures rather than merely reporting them. Keep `package-lock.json` aligned with `package.json`.
 
 ## Test layers
 
@@ -22,7 +22,10 @@ npm run build
 - **Session tests** cover prerequisite blocking, bounded XP, retry behaviour, fresh delayed review, persisted step and seed cursors, completed-step tracking, and duplicate-completion protection.
 - **Storage tests** cover schema-version-four round trips, conservative legacy migration, and malformed fallback.
 - **Foundation tests** assert standard Next.js scripts and the absence of Sites, Vinext, Vite, Wrangler, Cloudflare Worker, and OpenAI hosting configuration.
-- **Route tests** start the built application with `next start`, request both public routes, and assert meaningful English HTML with no authentication gate.
+- **Route tests** start the built application with `next start`, request all three public routes, and assert meaningful English HTML with no authentication gate.
+- **Language tests** require language metadata and guard minimal foundation copy from internal or unnecessarily formal terminology.
+- **Catalog tests** validate 1,879 nodes, references, acyclic prerequisites, status-to-implementation truth, academic aliases, six available mappings, and named coverage across major mathematical fields.
+- **Placement tests** distinguish provisional proficiency from retained mastery and verify the persistent subitising alternative cannot skip direct placement evidence.
 
 ## Manual browser checks
 
@@ -40,10 +43,15 @@ When learning UI changes, verify the following in a local browser:
 10. complete numeric submission, sequence movement, and part movement with keyboard only;
 11. inspect a narrow mobile viewport for clipping and target size;
 12. enable reduced motion and confirm every state change remains understandable.
+13. repeat one target during touch counting and confirm the submitted history reports a repeat;
+14. run brief subitising in timed-hide and persistent-view modes;
+15. complete and fail placement challenges, then confirm review is still required;
+16. search `/curriculum` for `cardinality`, `ODE`, `real analysis`, `VC dimension`, `Galois`, and `Navier Stokes`;
+17. inspect curriculum branch/module browsing at desktop and narrow mobile widths.
 
 ## Performance guardrails
 
-Keep the landing page server-rendered apart from small isolated discovery interactions. Do not import the lesson player, Motion, curriculum library, or persistence code into the first route. `/learn` may load only released lesson data, not future course content. Prefer data and CSS over one-off client pages.
+Keep the landing page server-rendered apart from small isolated discovery interactions. Do not import the lesson player, Motion, catalog, curriculum browser, or persistence code into the first route. `/learn` may load only released lesson data, not future course content. `/curriculum` may import the static catalog but must use bounded results and progressive branch/module disclosure. Prefer data and CSS over one-off client pages.
 
 ## Local runtime checks
 

@@ -13,6 +13,7 @@ const CORRECT_EVIDENCE: Record<MasteryEvidenceType, number> = {
   independent: 0.2,
   transfer: 0.28,
   "misconception-recovery": 0.16,
+  placement: 0,
   "delayed-review": 0.3,
 };
 
@@ -21,6 +22,7 @@ const INCORRECT_EVIDENCE: Record<MasteryEvidenceType, number> = {
   independent: -0.04,
   transfer: -0.05,
   "misconception-recovery": -0.03,
+  placement: 0,
   "delayed-review": -0.06,
 };
 
@@ -38,6 +40,7 @@ export function createEmptyEvidenceByType(): EvidenceByType {
     independent: { successfulAttempts: 0, totalAttempts: 0 },
     transfer: { successfulAttempts: 0, totalAttempts: 0 },
     "misconception-recovery": { successfulAttempts: 0, totalAttempts: 0 },
+    placement: { successfulAttempts: 0, totalAttempts: 0 },
     "delayed-review": { successfulAttempts: 0, totalAttempts: 0 },
   };
 }
@@ -54,6 +57,7 @@ export function createInitialSkillState(skillId: string): SkillState {
     proficientAt: null,
     reviewDueAt: null,
     masteredAt: null,
+    proficiencySource: null,
   };
 }
 
@@ -139,11 +143,31 @@ export function updateMastery(
 
   if (current.status === "mastered") return candidate;
 
+  if (attempt.evidenceType === "placement") {
+    if (!attempt.validation.isCorrect || attempt.evidenceQuality !== "direct") {
+      return candidate;
+    }
+    const reviewDue = new Date(practicedAt);
+    reviewDue.setUTCDate(reviewDue.getUTCDate() + skill.mastery.reviewIntervalDays);
+    return {
+      ...candidate,
+      masteryScore: Math.max(candidate.masteryScore, skill.mastery.masteryThreshold),
+      status: "proficient",
+      proficientAt: practicedAt.toISOString(),
+      reviewDueAt: reviewDue.toISOString(),
+      masteredAt: null,
+      proficiencySource: "placement",
+    };
+  }
+
   if (attempt.evidenceType === "delayed-review") {
+    const placedProficiency =
+      current.proficiencySource === "placement" &&
+      current.evidenceByType.placement.successfulAttempts > 0;
     if (
       attempt.validation.isCorrect &&
       isDelayedReviewDue(current, practicedAt) &&
-      meetsProficiencyRequirements(candidate, skill)
+      (meetsProficiencyRequirements(candidate, skill) || placedProficiency)
     ) {
       return {
         ...candidate,
@@ -158,7 +182,22 @@ export function updateMastery(
       status: "learning",
       reviewDueAt: null,
       masteredAt: null,
+      proficiencySource: null,
     };
+  }
+
+  if (current.proficiencySource === "placement") {
+    if (!attempt.validation.isCorrect) {
+      return {
+        ...candidate,
+        status: "learning",
+        reviewDueAt: null,
+        proficiencySource: null,
+      };
+    }
+    if (!meetsProficiencyRequirements(candidate, skill)) {
+      return { ...candidate, status: current.status };
+    }
   }
 
   if (!meetsProficiencyRequirements(candidate, skill)) {
@@ -177,6 +216,7 @@ export function updateMastery(
     proficientAt: practicedAt.toISOString(),
     reviewDueAt: reviewDue.toISOString(),
     masteredAt: null,
+    proficiencySource: "learning",
   };
 }
 

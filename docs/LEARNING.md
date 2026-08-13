@@ -18,11 +18,13 @@ Assessment is not synonymous with multiple choice. Generated exercises declare o
 
 - `choice` for recognition or conceptual discrimination;
 - `numeric-input` for producing a quantity;
-- `touch-sequence` for accounting for every target exactly once;
+- `touch-sequence` for an ordered touch history that preserves repeated touches while presentation derives unique marked targets;
 - `ordered-sequence` for constructing mathematical order;
 - `part-whole-build` for composing a whole from manipulable parts.
 
 Domain validation normalises and evaluates the structured response. Numeric validation accepts safe equivalent forms such as `5` and `5.0` without evaluating expressions. Touch validation distinguishes skipped, repeated, and unexpected targets. Sequence validation distinguishes missing, repeated, and misplaced items. Part-whole validation checks the sum and, when requested, requires a decomposition different from the worked example.
+
+Touch history is never a toggle. A sequence such as `object-1, object-2, object-2, object-3` remains exactly that sequence in the response and attempt record. A reset begins a clearly new counting attempt; it does not retroactively clean submitted evidence.
 
 The six seed journeys use the full arc. Each lesson also owns a separate generated `reviewStep` that is not part of the immediate journey. “Master” is not a completion screen: it is a later state earned from a fresh delayed review.
 
@@ -47,6 +49,12 @@ Proficiency schedules a retention check three days later. Only a correct delayed
 Each assessment also declares whether its response is `supporting` or `direct` evidence. Independent, transfer, and delayed-review gates accept only direct evidence. A multiple-choice surrogate can therefore support thinking without accidentally satisfying a gate intended to measure touch tracking, constructed order, a part-whole build, or answer production.
 
 These values are an explicit, transparent foundation heuristic rather than a researched psychometric model. Change them only with tests and a documented learning rationale.
+
+## Brief visual subitising
+
+Direct subitising checks show a structured collection for a configurable, comfortable exposure (currently 1,500 ms), then hide it before numeric production. The learner's answer time after hiding is neither stored nor scored. This is a provisional interaction design, not a psychometric reaction-time measure.
+
+The learner may choose **Keep pattern visible**. That accessible mode remains available for teaching and practice, but a response made with the persistent pattern is supporting evidence and cannot satisfy direct independent, transfer, placement, or delayed-review gates. Accessibility is never a reason to deny the lesson; the evidence label describes only what the interaction can establish.
 
 ## Effort XP
 
@@ -93,6 +101,12 @@ Each assessed lesson step uses a registered versioned generator and a persisted 
 Adaptive selection checks due reviews first, then unfinished blocking foundations, an active journey, and finally new concepts whose prerequisites are proficient or mastered. A proficient concept waits for its scheduled review while other ready foundations may continue.
 
 Delayed review uses a dedicated generated step and the persisted seed. A failed review retires that exercise before consolidation, so a future retained check cannot replay the failed instance. Exploration is allowed outside the recommendation, but a response cannot update mastery while prerequisite evidence is missing.
+
+## Placement
+
+Current placement uses at most six deterministic direct challenges, one for each released foundation journey. Correct direct responses can mark a skill **proficient by placement** and schedule the same delayed review used after ordinary learning. Placement earns no special mastery, cannot create `mastered`, does not bypass the later retention check, and stops at the first foundation that the learner cannot demonstrate directly.
+
+The future global algorithm should probe an informative point, move higher after success, move into prerequisites or lower branches after failure, and narrow the knowledge frontier without asking hundreds of questions. That graph search is documented architecture, not implemented content.
 
 ## Teaching completion and consolidation
 

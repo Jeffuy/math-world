@@ -60,3 +60,12 @@ test("the learning interface preserves a reduced-motion path", async () => {
   assert.match(lessonPlayer, /useReducedMotion\(\)/);
   assert.match(lessonPlayer, /initial=\{reduceMotion \? false/);
 });
+
+test("the future catalog stays out of landing and lesson entry modules", async () => {
+  const landing = await readFile(new URL("app/page.tsx", root), "utf8");
+  const learn = await readFile(new URL("app/learn/page.tsx", root), "utf8");
+  const player = await readFile(new URL("components/learning/lesson-player.tsx", root), "utf8");
+  for (const source of [landing, learn, player]) {
+    assert.doesNotMatch(source, /learning\/catalog|curriculumCatalog|CurriculumBrowser/);
+  }
+});

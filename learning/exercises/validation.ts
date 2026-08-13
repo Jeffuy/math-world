@@ -54,6 +54,7 @@ export function validateResponse(
       const normalizedResponse: LearnerResponse = {
         mode: "numeric-input",
         value: String(numeric),
+        ...(response.visualMode ? { visualMode: response.visualMode } : {}),
       };
       const isCorrect = numeric === exercise.response.expectedValue;
       if (isCorrect) {
@@ -81,13 +82,13 @@ export function validateResponse(
         return result(false, null, exercise.retryFeedback, "invalid-response");
       }
       const targetIds = exercise.response.targetIds;
-      const touchedIds = [...response.touchedIds];
+      const touchHistory = [...response.touchHistory];
       const normalizedResponse: LearnerResponse = {
         mode: "touch-sequence",
-        touchedIds,
+        touchHistory,
       };
-      const uniqueTouched = new Set(touchedIds);
-      if (uniqueTouched.size !== touchedIds.length) {
+      const uniqueTouched = new Set(touchHistory);
+      if (uniqueTouched.size !== touchHistory.length) {
         return result(
           false,
           normalizedResponse,
@@ -96,7 +97,7 @@ export function validateResponse(
           exercise.misconceptionId,
         );
       }
-      if (touchedIds.some((id) => !targetIds.includes(id))) {
+      if (touchHistory.some((id) => !targetIds.includes(id))) {
         return result(
           false,
           normalizedResponse,

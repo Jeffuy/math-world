@@ -8,6 +8,7 @@ import type {
   LearnerResponse,
   LessonSessionState,
   MasteryEvidenceType,
+  PlacementState,
   RepresentationKind,
   Reward,
   SkillState,
@@ -93,6 +94,20 @@ type VersionFourProgress = LegacyProgressBase<SkillState, LegacyTypedAttempt> & 
   lessonSessions: Record<string, LessonSessionState>;
 };
 
+type StoredVersionFourProgress = Omit<VersionFourProgress, "skillStates"> & {
+  skillStates: Record<string, Omit<SkillState, "proficiencySource">>;
+};
+
+export function createPlacementState(): PlacementState {
+  return {
+    status: "not-started",
+    currentChallengeIndex: 0,
+    successfulSkillIds: [],
+    recommendedSkillId: null,
+    completedAt: null,
+  };
+}
+
 export function createGuestProgress(now = new Date()): LearnerProgress {
   return {
     schemaVersion: CURRENT_PROGRESS_SCHEMA_VERSION,
@@ -103,6 +118,7 @@ export function createGuestProgress(now = new Date()): LearnerProgress {
     lessonSessions: {},
     attempts: [],
     rewards: [],
+    placement: createPlacementState(),
     updatedAt: now.toISOString(),
   };
 }
@@ -136,7 +152,7 @@ export function normalizeGuestProgress(
 ): LearnerProgress {
   if (!isRecord(value)) return createGuestProgress(now);
   if (value.schemaVersion === CURRENT_PROGRESS_SCHEMA_VERSION) {
-    return isVersionFiveProgress(value) ? value : createGuestProgress(now);
+    return normalizeVersionFiveProgress(value) ?? createGuestProgress(now);
   }
   if (value.schemaVersion === 4) {
     return isVersionFourProgress(value)
@@ -161,13 +177,20 @@ export function normalizeGuestProgress(
   return createGuestProgress(now);
 }
 
-function migrateVersionFour(progress: VersionFourProgress): LearnerProgress {
+function migrateVersionFour(progress: StoredVersionFourProgress): LearnerProgress {
   return {
     ...progress,
     schemaVersion: CURRENT_PROGRESS_SCHEMA_VERSION,
     attempts: progress.attempts.map((attempt) =>
       migrateLegacyAttempt(attempt, attempt.evidenceType, attempt.representation),
     ),
+    skillStates: Object.fromEntries(
+      Object.entries(progress.skillStates).map(([skillId, state]) => [
+        skillId,
+        withCurrentSkillFields(state),
+      ]),
+    ),
+    placement: createPlacementState(),
   };
 }
 
@@ -184,18 +207,19 @@ function migrateVersionThree(progress: VersionThreeProgress): LearnerProgress {
         migrateVersionThreeSkillState(state),
       ]),
     ),
+    placement: createPlacementState(),
   };
 }
 
 function migrateVersionThreeSkillState(state: VersionThreeSkillState): SkillState {
   const wasPrematurelyMastered =
     state.status === "mastered" || state.status === "review-due";
-  return {
+  return withCurrentSkillFields({
     ...state,
     status: wasPrematurelyMastered ? "proficient" : state.status,
     proficientAt: wasPrematurelyMastered ? state.lastPracticedAt : null,
     masteredAt: null,
-  };
+  });
 }
 
 function migrateOldProgress(
@@ -220,6 +244,7 @@ function migrateOldProgress(
         { ...session, currentStepIndex: 0, completedStepIds: [] },
       ]),
     ),
+    placement: createPlacementState(),
   };
 }
 
@@ -264,22 +289,57 @@ function migrateLegacySkillState(state: LegacySkillState): SkillState {
   return migrateVersionThreeSkillState({ ...state, evidenceByType });
 }
 
-function isVersionFiveProgress(value: unknown): value is LearnerProgress {
-  return (
+function normalizeVersionFiveProgress(value: unknown): LearnerProgress | null {
+  if (!(
     isRecord(value) &&
     isSharedProgressBase(value) &&
-    isRecordOf(value.skillStates, isSkillState) &&
     Array.isArray(value.attempts) &&
     value.attempts.every(isAttempt) &&
     isRecordOf(value.lessonSessions, isLessonSessionState)
-  );
+  )) return null;
+  const skillStates = normalizeSkillStates(value.skillStates);
+  if (!skillStates) return null;
+  const placement = isPlacementState(value.placement)
+    ? value.placement
+    : createPlacementState();
+  return {
+    ...value,
+    schemaVersion: CURRENT_PROGRESS_SCHEMA_VERSION,
+    skillStates,
+    placement,
+    attempts: value.attempts.map(normalizeCurrentAttempt),
+  } as LearnerProgress;
 }
 
-function isVersionFourProgress(value: unknown): value is VersionFourProgress {
+function normalizeCurrentAttempt(attempt: Attempt): Attempt {
+  const response = normalizeCurrentResponse(attempt.response);
+  const normalizedResponse = attempt.validation.normalizedResponse
+    ? normalizeCurrentResponse(attempt.validation.normalizedResponse)
+    : null;
+  return {
+    ...attempt,
+    response,
+    validation: {
+      ...attempt.validation,
+      normalizedResponse,
+    },
+  };
+}
+
+function normalizeCurrentResponse(response: LearnerResponse): LearnerResponse {
+  if (response.mode !== "touch-sequence") return response;
+  const legacy = response as unknown as { touchHistory?: string[]; touchedIds?: string[] };
+  return {
+    mode: "touch-sequence",
+    touchHistory: [...(legacy.touchHistory ?? legacy.touchedIds ?? [])],
+  };
+}
+
+function isVersionFourProgress(value: unknown): value is StoredVersionFourProgress {
   return (
     isRecord(value) &&
     isSharedProgressBase(value) &&
-    isRecordOf(value.skillStates, isSkillState) &&
+    isRecordOf(value.skillStates, isStoredSkillState) &&
     Array.isArray(value.attempts) &&
     value.attempts.every(isLegacyTypedAttempt) &&
     isRecordOf(value.lessonSessions, isLessonSessionState)
@@ -397,10 +457,17 @@ function isAttempt(value: unknown): value is Attempt {
 function isLearnerResponse(value: unknown): value is LearnerResponse {
   if (!isRecord(value)) return false;
   if (value.mode === "choice" || value.mode === "numeric-input") {
-    return typeof value.value === "string";
+    return (
+      typeof value.value === "string" &&
+      (value.mode !== "numeric-input" ||
+        value.visualMode === undefined ||
+        value.visualMode === "brief" ||
+        value.visualMode === "persistent")
+    );
   }
   if (value.mode === "touch-sequence") {
-    return Array.isArray(value.touchedIds) && value.touchedIds.every((id) => typeof id === "string");
+    const history = value.touchHistory ?? value.touchedIds;
+    return Array.isArray(history) && history.every((id) => typeof id === "string");
   }
   if (value.mode === "ordered-sequence") {
     return Array.isArray(value.values) && value.values.every((entry) => typeof entry === "string");
@@ -429,7 +496,7 @@ function isVersionThreeSkillState(value: unknown): value is VersionThreeSkillSta
   return isLegacySkillState(value) && isEvidenceByType((value as unknown as Record<string, unknown>).evidenceByType);
 }
 
-function isSkillState(value: unknown): value is SkillState {
+function isStoredSkillState(value: unknown): value is Omit<SkillState, "proficiencySource"> & { proficiencySource?: SkillState["proficiencySource"] } {
   return (
     isRecord(value) &&
     typeof value.skillId === "string" &&
@@ -494,7 +561,52 @@ function isReward(value: unknown): value is Reward {
 }
 
 function isEvidenceType(value: unknown): value is MasteryEvidenceType {
-  return ["guided", "independent", "transfer", "misconception-recovery", "delayed-review"].includes(String(value));
+  return ["guided", "independent", "transfer", "misconception-recovery", "placement", "delayed-review"].includes(String(value));
+}
+
+function normalizeSkillStates(value: unknown): Record<string, SkillState> | null {
+  if (!isRecord(value)) return null;
+  const entries = Object.entries(value);
+  if (!entries.every(([, state]) => isStoredSkillState(state))) return null;
+  const normalized: Record<string, SkillState> = {};
+  for (const [skillId, state] of entries) {
+    if (!isStoredSkillState(state)) return null;
+    normalized[skillId] = withCurrentSkillFields(state);
+  }
+  return normalized;
+}
+
+function withCurrentSkillFields(
+  state: Omit<SkillState, "proficiencySource"> & { proficiencySource?: SkillState["proficiencySource"] },
+): SkillState {
+  const evidenceByType = {
+    ...state.evidenceByType,
+    placement: state.evidenceByType.placement ?? {
+      successfulAttempts: 0,
+      totalAttempts: 0,
+    },
+  };
+  return {
+    ...state,
+    evidenceByType,
+    proficiencySource:
+      state.proficiencySource ??
+      (["proficient", "review-due", "mastered"].includes(state.status)
+        ? "learning"
+        : null),
+  };
+}
+
+function isPlacementState(value: unknown): value is PlacementState {
+  return (
+    isRecord(value) &&
+    ["not-started", "in-progress", "completed"].includes(String(value.status)) &&
+    isNonNegativeInteger(value.currentChallengeIndex) &&
+    Array.isArray(value.successfulSkillIds) &&
+    value.successfulSkillIds.every((id) => typeof id === "string") &&
+    (value.recommendedSkillId === null || typeof value.recommendedSkillId === "string") &&
+    isNullableIsoDate(value.completedAt)
+  );
 }
 
 function isEvidenceQuality(value: unknown): value is EvidenceQuality {

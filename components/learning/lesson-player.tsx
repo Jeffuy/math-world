@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { LessonInteraction } from "@/components/learning/lesson-interactions";
+import { FoundationPlacement } from "@/components/learning/foundation-placement";
 import { Mascot } from "@/components/mascot/mascot";
 import { MasteryMeter } from "@/components/progress/mastery-meter";
 import { seedSkillById, seedSkills } from "@/learning/curriculum/seed";
@@ -39,6 +40,7 @@ import {
   loadGuestProgress,
   saveGuestProgress,
 } from "@/learning/storage/guest-progress";
+import { beginFoundationPlacement } from "@/learning/placement/foundation-placement";
 
 const initialProgress = createGuestProgress(new Date(0));
 const initialActivity = selectNextActivity(
@@ -57,6 +59,7 @@ export function LessonPlayer() {
   const [result, setResult] = useState<ValidationResult | null>(null);
   const [interactionReady, setInteractionReady] = useState(false);
   const [lastEvidenceAccepted, setLastEvidenceAccepted] = useState(true);
+  const [showPlacement, setShowPlacement] = useState(false);
 
   const lesson = seedLessonById.get(activity.lessonId)!;
   const skill = seedSkillById.get(lesson.skillId)!;
@@ -273,9 +276,34 @@ export function LessonPlayer() {
     setHintLevel((current) => current + 1);
   }
 
+  function startPlacement(): void {
+    const next = progress.placement.status === "in-progress"
+      ? progress
+      : beginFoundationPlacement(progress);
+    persist(next);
+    setShowPlacement(true);
+  }
+
+  function exitPlacement(): void {
+    setShowPlacement(false);
+    const next = selectNextActivity(seedSkills, seedLessons, progress, new Date());
+    if (next) setActivity(next);
+    resetStepView();
+  }
+
   const progressPercentage = isReview || isWaiting || isConsolidation
     ? 100
     : Math.round((stepIndex / lesson.steps.length) * 100);
+
+  if (showPlacement) {
+    return (
+      <FoundationPlacement
+        onExit={exitPlacement}
+        onProgress={persist}
+        progress={progress}
+      />
+    );
+  }
 
   return (
     <>
@@ -285,11 +313,18 @@ export function LessonPlayer() {
           <h1 id="guided-heading">{activityHeading(activity, lesson.title)}</h1>
           <p>{activity.reason}</p>
         </div>
+        <div className="guided-actions">
+        {progress.placement.status !== "completed" && activity.kind !== "explore" && (
+          <button className="button button-primary" onClick={startPlacement} type="button">
+            {progress.placement.status === "in-progress" ? "Continue placement" : "Find my starting point"}
+          </button>
+        )}
         {activity.kind === "explore" && (
           <button className="button button-dark" onClick={returnToRecommendation} type="button">
             Continue learning <span aria-hidden="true">→</span>
           </button>
         )}
+        </div>
       </section>
 
       <details className="lesson-library">
@@ -418,10 +453,10 @@ export function LessonPlayer() {
                       <p>{result.feedback}</p>
                       {result.isCorrect && !lastEvidenceAccepted && (
                         <p className="remediation-copy">
-                          <b>Evidence note:</b>{" "}
+                          <b>Learning note:</b>{" "}
                           {exercise?.evidenceQuality === "supporting"
-                            ? "This supporting response counts as effort, but it does not add new mastery evidence."
-                            : "This direct response is saved as effort, but it cannot update mastery in the current learning context."}
+                            ? "This answer helps you practise, but a direct answer is still needed to show the skill."
+                            : "Your effort is saved, but this activity cannot change learning progress yet."}
                         </p>
                       )}
                       {!result.isCorrect && misconception && (
