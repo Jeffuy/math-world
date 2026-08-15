@@ -4,12 +4,32 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { LessonEnvironmentBackdrop } from "@/components/learning/lesson-environment";
 import { CreatureGroup, CreatureMathDemo } from "@/components/world/math-creature";
 import { arePrerequisitesMet, validateCurriculum } from "@/learning/curriculum/graph";
 import { curriculumBranches, curriculumCatalog } from "@/learning/catalog";
 import { searchCurriculum } from "@/learning/catalog/search";
 import { validateCurriculumCatalog } from "@/learning/catalog/validate";
 import { seedSkillById, seedSkills } from "@/learning/curriculum/seed";
+import {
+  countingWildsLessonEnvironments,
+  resolveLessonEnvironment,
+  validateLessonEnvironments,
+} from "@/learning/environments/counting-wilds-lessons";
+import {
+  buildWorldLessonHref,
+  buildWorldReturnHref,
+  parseWorldLessonEntry,
+} from "@/learning/environments/entry-context";
+import {
+  combineCreatureActors,
+  creatureActorIds,
+  splitCreatureActors,
+} from "@/learning/environments/mathematical-actors";
+import {
+  environmentPresentationSafety,
+  shouldUseCreatureActors,
+} from "@/learning/environments/safety";
 import type {
   Attempt,
   GeneratedExercise,
@@ -97,6 +117,7 @@ import {
   buildWorldStageViews,
   validateWorldDefinition,
   worldLessonActivity,
+  worldPathWasNewlyOpened,
   worldStageTopology,
 } from "@/learning/worlds/world-graph";
 
@@ -1488,6 +1509,23 @@ test("fresh map progress opens graph roots, locks convergences, and keeps the fr
   assert.equal(bySkill.get("skill-missing-parts")?.progressState, "coming-soon");
 });
 
+test("return illumination marks only a genuinely new graph-derived route", () => {
+  const paths = buildWorldPaths(countingWilds, seedSkills);
+  const path = paths.find((candidate) => candidate.fromStageId === "stage-see-small")!;
+  const views = buildWorldStageViews({
+    definition: countingWilds,
+    skills: seedSkills,
+    lessons: seedLessons,
+    progress: createGuestProgress(),
+  }).map((view) => view.stage.id === path.toStageId
+    ? { ...view, progressState: "available" as const, replayable: true }
+    : view);
+  assert.equal(worldPathWasNewlyOpened(path, views, path.fromStageId, new Set([path.fromStageId])), true);
+  assert.equal(worldPathWasNewlyOpened(path, views, path.fromStageId, new Set([path.fromStageId, path.toStageId])), false);
+  assert.equal(worldPathWasNewlyOpened(path, views, path.fromStageId, null), false);
+  assert.equal(worldPathWasNewlyOpened(path, views, "stage-count-once", new Set()), false);
+});
+
 test("an opened world stage stays replayable and a locked lesson cannot be entered by URL", () => {
   const cardinality = seedSkillById.get("skill-cardinality")!;
   const cardinalityLesson = seedLessonById.get("lesson-cardinality-lab")!;
@@ -1602,6 +1640,98 @@ test("Mibble groups render exact, bounded mathematical collections with accessib
   assert.equal((demonstration.match(/data-math-creature="true"/g) ?? []).length, 24);
   assert.match(demonstration, /Three Mibbles/);
   assert.match(demonstration, /Five Mibbles combined/);
+});
+
+test("every released lesson has a world-consistent environment", () => {
+  assert.deepEqual(
+    validateLessonEnvironments(countingWildsLessonEnvironments, seedSkills, seedLessons, countingWilds),
+    { isValid: true, errors: [] },
+  );
+  assert.equal(countingWildsLessonEnvironments.length, 16);
+  assert.equal(new Set(countingWildsLessonEnvironments.map((environment) => environment.scene)).size >= 7, true);
+});
+
+test("world lesson context round-trips valid stages and rejects mismatches", () => {
+  const stage = countingWilds.stages.find((candidate) => candidate.id === "stage-zero")!;
+  const href = buildWorldLessonHref(stage, countingWilds.id);
+  const parsed = parseWorldLessonEntry(new URL(href, "http://mathworld.local"), countingWilds, stage.lessonId!);
+  assert.deepEqual(parsed, {
+    fromWorld: true,
+    worldId: countingWilds.id,
+    stageId: stage.id,
+    lessonId: stage.lessonId,
+    openStageIds: null,
+  });
+  assert.equal(buildWorldReturnHref(parsed, stage.skillId), `/world?return=${stage.skillId}&world=${countingWilds.id}&stage=${stage.id}`);
+  const contextualHref = buildWorldLessonHref(stage, countingWilds.id, ["stage-count-once", stage.id]);
+  const contextualEntry = parseWorldLessonEntry(new URL(contextualHref, "http://mathworld.local"), countingWilds, stage.lessonId!);
+  assert.deepEqual(contextualEntry?.openStageIds, ["stage-count-once", stage.id]);
+  assert.match(buildWorldReturnHref(contextualEntry, stage.skillId), /before=stage-count-once%2Cstage-zero/);
+  assert.equal(parseWorldLessonEntry(new URL("http://mathworld.local/learn"), countingWilds, stage.lessonId!), null);
+  const mismatched = new URL(href, "http://mathworld.local");
+  mismatched.searchParams.set("stage", "stage-equality");
+  assert.equal(parseWorldLessonEntry(mismatched, countingWilds, stage.lessonId!), null);
+});
+
+test("assessment scenery never adds countable actors, answer signage, or advance Pip cues", () => {
+  const lesson = seedLessonById.get("lesson-recognise-numerals")!;
+  const step = lesson.steps.find((candidate) => Boolean(candidate.assessment))!;
+  const exercise = generateExerciseForStep(lesson, step, lesson.initialSeed);
+  const environment = resolveLessonEnvironment(lesson.skillId);
+  const safety = environmentPresentationSafety({ environment, step, exercise, hintLevel: 0 });
+  assert.equal(safety.showAmbientActors, false);
+  assert.equal(safety.showMathematicalSignage, false);
+  assert.equal(safety.pipMode, "hidden");
+  const markup = renderToStaticMarkup(LessonEnvironmentBackdrop({ environment, safety }));
+  assert.doesNotMatch(markup, /data-ambient-actor-group|data-assessment-signage|data-math-creature/);
+  assert.equal(exercise.response.mode, "choice");
+  if (exercise.response.mode === "choice") {
+    assert.doesNotMatch(markup, new RegExp(`>${exercise.response.expectedValue}<`));
+  }
+});
+
+test("creature mathematics is limited to authored concrete uses", () => {
+  const oneToOne = seedLessonById.get("lesson-count-each-object-once")!;
+  const touchStep = oneToOne.steps.find((candidate) => candidate.interaction === "touch-count")!;
+  const oneToOneEnvironment = resolveLessonEnvironment(oneToOne.skillId);
+  assert.equal(shouldUseCreatureActors(oneToOneEnvironment, touchStep), true);
+  assert.equal(environmentPresentationSafety({ environment: oneToOneEnvironment, step: touchStep, exercise: null }).showAmbientActors, false);
+
+  const subitizing = seedLessonById.get("lesson-see-small-quantities")!;
+  const structured = subitizing.steps.find((candidate) => candidate.representation === "structured-dots")!;
+  const subitizingEnvironment = resolveLessonEnvironment(subitizing.skillId);
+  assert.equal(shouldUseCreatureActors(subitizingEnvironment, structured), false);
+  assert.equal(environmentPresentationSafety({ environment: subitizingEnvironment, step: structured, exercise: null }).showAmbientActors, true);
+
+  const numberLine = seedLessonById.get("lesson-number-line-intuition")!;
+  const lineStep = numberLine.steps.find((candidate) => candidate.representation === "number-line")!;
+  assert.equal(shouldUseCreatureActors(resolveLessonEnvironment(numberLine.skillId), lineStep), false);
+});
+
+test("Mibble actor identity preserves totals through split, movement, combination, and zero", () => {
+  const initial = creatureActorIds(7, "whole");
+  const firstSplit = splitCreatureActors(7, 4, "whole");
+  const movedSplit = splitCreatureActors(7, 3, "whole");
+  assert.deepEqual([...firstSplit.partA, ...firstSplit.partB], initial);
+  assert.deepEqual([...movedSplit.partA, ...movedSplit.partB], initial);
+  assert.equal(new Set([...movedSplit.partA, ...movedSplit.partB]).size, 7);
+  const combination = combineCreatureActors(3, 2, "join");
+  assert.deepEqual(combination.combined, [...combination.first, ...combination.second]);
+  assert.equal(creatureActorIds(0, "empty").length, 0);
+});
+
+test("interactive Mibbles expose generic touch controls and derived counted state", () => {
+  const markup = renderToStaticMarkup(CreatureGroup({
+    count: 3,
+    touched: new Set([0]),
+    onTouch: () => undefined,
+  }));
+  assert.equal((markup.match(/<button/g) ?? []).length, 3);
+  assert.match(markup, /aria-pressed="true"/);
+  assert.match(markup, /Countable Mibble, counted/);
+  assert.doesNotMatch(markup, /Countable Mibble 3|Three countable/);
+  const empty = renderToStaticMarkup(CreatureGroup({ count: 0 }));
+  assert.equal((empty.match(/data-math-creature="true"/g) ?? []).length, 0);
 });
 
 test("the world supplies non-spatial navigation and explicit reduced-motion handling", () => {

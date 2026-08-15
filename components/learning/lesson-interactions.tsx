@@ -6,11 +6,15 @@ import { NumberBond } from "@/components/learning/number-bond";
 import { NumberLine } from "@/components/learning/number-line";
 import { Mascot } from "@/components/mascot/mascot";
 import { MathExpression } from "@/components/math/math-expression";
+import { CreatureGroup } from "@/components/world/math-creature";
 import type {
   GeneratedExercise,
   LearnerResponse,
   LessonStep,
 } from "@/learning/domain/types";
+import type { CreatureVariant, LessonEnvironment } from "@/learning/environments/types";
+import { combineCreatureActors, creatureActorIds, splitCreatureActors } from "@/learning/environments/mathematical-actors";
+import { environmentPresentationSafety } from "@/learning/environments/safety";
 import {
   isPresentationFieldHidden,
   objectGroupAccessibleLabel,
@@ -34,6 +38,8 @@ interface LessonInteractionProps {
   disabled: boolean;
   onRespond: (response: LearnerResponse) => void;
   onInteracted: () => void;
+  environment?: LessonEnvironment;
+  hintLevel?: number;
 }
 
 export function LessonInteraction({
@@ -42,6 +48,8 @@ export function LessonInteraction({
   disabled,
   onRespond,
   onInteracted,
+  environment,
+  hintLevel = 0,
 }: LessonInteractionProps) {
   const [interactionComplete, setInteractionComplete] = useState(false);
   const markInteracted = () => {
@@ -54,12 +62,20 @@ export function LessonInteraction({
       exercise?.requiresInteractionBeforeResponse ?? false,
     interactionComplete,
   });
+  const safety = environment
+    ? environmentPresentationSafety({ environment, step, exercise, hintLevel })
+    : null;
+  const actors: SceneActors = {
+    useCreatures: safety?.useCreatureActors ?? false,
+    variant: environment?.creatureVariant ?? "meadow",
+    hintStart: hintLevel > 0,
+  };
   return (
     <div className="learning-interaction">
-      {step.interaction === "explanation" && <ExplanationScene step={step} />}
-      {step.interaction === "worked-example" && <WorkedExampleScene step={step} />}
+      {step.interaction === "explanation" && <ExplanationScene actors={actors} step={step} />}
+      {step.interaction === "worked-example" && <WorkedExampleScene actors={actors} step={step} />}
       {step.interaction === "notice" && (
-        <RevealScene step={step} onInteracted={markInteracted} />
+        <RevealScene actors={actors} step={step} onInteracted={markInteracted} />
       )}
       {step.interaction === "reflection" && (
         <RevealScene step={step} onInteracted={markInteracted} reflection />
@@ -68,25 +84,25 @@ export function LessonInteraction({
         <NumeralGallery step={step} onInteracted={markInteracted} />
       )}
       {step.interaction === "remove-to-zero" && (
-        <RemoveToZeroScene step={step} onInteracted={markInteracted} />
+        <RemoveToZeroScene actors={actors} step={step} onInteracted={markInteracted} />
       )}
       {step.interaction === "touch-count" && !exercise && (
-        <TouchCountScene step={step} onInteracted={markInteracted} />
+        <TouchCountScene actors={actors} step={step} onInteracted={markInteracted} />
       )}
       {step.interaction === "rearrange" && (
-        <RearrangeScene step={step} exercise={exercise} onInteracted={markInteracted} />
+        <RearrangeScene actors={actors} step={step} exercise={exercise} onInteracted={markInteracted} />
       )}
       {step.interaction === "part-whole-builder" && !exercise && (
-        <PartWholeBuilder step={step} onInteracted={markInteracted} />
+        <PartWholeBuilder actors={actors} step={step} onInteracted={markInteracted} />
       )}
       {step.interaction === "number-line-explore" && !exercise && (
         <NumberLineExplore step={step} onInteracted={markInteracted} />
       )}
       {step.interaction === "combine-groups" && (
-        <CombineGroups step={step} onInteracted={markInteracted} />
+        <CombineGroups actors={actors} step={step} onInteracted={markInteracted} />
       )}
       {(step.interaction === "question" || step.interaction === "select-answer") && (
-        <AssessmentScene step={step} exercise={exercise} />
+        <AssessmentScene actors={actors} step={step} exercise={exercise} />
       )}
       {step.interaction === "teach-mascot" && <TeachMascotScene step={step} />}
 
@@ -94,6 +110,7 @@ export function LessonInteraction({
         <ResponseControl
           disabled={responseDisabled}
           exercise={exercise}
+          actors={actors}
           onRespond={onRespond}
         />
       )}
@@ -125,13 +142,21 @@ function NumeralGallery({ step, onInteracted }: { step: LessonStep; onInteracted
   );
 }
 
-function RemoveToZeroScene({ step, onInteracted }: { step: LessonStep; onInteracted: () => void }) {
+interface SceneActors {
+  useCreatures: boolean;
+  variant: CreatureVariant;
+  hintStart: boolean;
+}
+
+function RemoveToZeroScene({ actors, step, onInteracted }: { actors: SceneActors; step: LessonStep; onInteracted: () => void }) {
   const [quantity, setQuantity] = useState(step.content.quantity ?? 3);
   return (
     <div className="reveal-scene">
       {quantity === 0
-        ? <div aria-label="Empty collection of objects" className="empty-collection">Empty collection</div>
-        : <ObjectGroup quantity={quantity} label="Objects that can be removed" />}
+        ? actors.useCreatures
+          ? <CreatureGroup actorIds={[]} count={0} label="Empty collection of Mibbles" variant={actors.variant} />
+          : <div aria-label="Empty collection of objects" className="empty-collection">Empty collection</div>
+        : <MathematicalCollection actors={actors} actorIds={creatureActorIds(quantity, "zero")} quantity={quantity} label="Objects that can be removed" />}
       <button className="discovery-button" disabled={quantity === 0} onClick={() => {
         const next = Math.max(0, quantity - 1);
         setQuantity(next);
@@ -142,11 +167,11 @@ function RemoveToZeroScene({ step, onInteracted }: { step: LessonStep; onInterac
   );
 }
 
-function ExplanationScene({ step }: { step: LessonStep }) {
+function ExplanationScene({ actors, step }: { actors: SceneActors; step: LessonStep }) {
   const explanation = step.content.explanation;
   return (
     <div className="teaching-explanation">
-      <ContentScene step={step} content={step.content} />
+      <ContentScene actors={actors} step={step} content={step.content} />
       {explanation && (
         <div className="teaching-copy">
           <p>{explanation.body}</p>
@@ -163,12 +188,12 @@ function ExplanationScene({ step }: { step: LessonStep }) {
   );
 }
 
-function WorkedExampleScene({ step }: { step: LessonStep }) {
+function WorkedExampleScene({ actors, step }: { actors: SceneActors; step: LessonStep }) {
   const example = step.content.workedExample;
   if (!example) return null;
   return (
     <div className="worked-example">
-      <ContentScene step={step} content={step.content} />
+      <ContentScene actors={actors} step={step} content={step.content} />
       <div className="worked-example-copy">
         <span className="worked-example-label">Worked example</span>
         <p className="worked-example-problem">{example.problem}</p>
@@ -191,18 +216,20 @@ function WorkedExampleScene({ step }: { step: LessonStep }) {
 
 function RevealScene({
   step,
+  actors,
   onInteracted,
   reflection = false,
 }: {
   step: LessonStep;
   onInteracted: () => void;
   reflection?: boolean;
+  actors?: SceneActors;
 }) {
   const [revealed, setRevealed] = useState(false);
   const content = step.content;
   return (
     <div className="reveal-scene">
-      {!reflection && <ContentScene step={step} content={content} />}
+      {!reflection && <ContentScene actors={actors ?? { useCreatures: false, variant: "meadow", hintStart: false }} step={step} content={content} />}
       <button
         className="discovery-button"
         onClick={() => {
@@ -219,9 +246,11 @@ function RevealScene({
 }
 
 function TouchCountScene({
+  actors,
   step,
   onInteracted,
 }: {
+  actors: SceneActors;
   step: LessonStep;
   onInteracted: () => void;
 }) {
@@ -237,9 +266,11 @@ function TouchCountScene({
 
   return (
     <div className="touch-scene">
-      <ObjectGroup
+      <MathematicalCollection
+        actors={actors}
+        actorIds={creatureActorIds(quantity, "touch")}
         arrangement={step.content.arrangement}
-        label={`${quantity} touchable sparks`}
+        label={actors.useCreatures ? "Touchable group of Mibbles" : `${quantity} touchable objects`}
         onTouch={touch}
         quantity={quantity}
         touched={touched}
@@ -253,10 +284,12 @@ function TouchCountScene({
 }
 
 function RearrangeScene({
+  actors,
   step,
   exercise,
   onInteracted,
 }: {
+  actors: SceneActors;
   step: LessonStep;
   exercise: GeneratedExercise | null;
   onInteracted: () => void;
@@ -266,14 +299,17 @@ function RearrangeScene({
   const quantity = content.quantity ?? 0;
   return (
     <div className="rearrange-scene">
-      <ObjectGroup
+      <MathematicalCollection
+        actors={actors}
+        actorIds={creatureActorIds(quantity, "conservation")}
         arrangement={moved ? content.alternateArrangement : content.arrangement}
         label={objectGroupAccessibleLabel(
           content,
           "quantity",
-          `${quantity} sparks in ${moved ? "the second" : "the first"} arrangement`,
+          `${quantity} objects in ${moved ? "the second" : "the first"} arrangement`,
         )}
         quantity={quantity}
+        moved={moved}
       />
       <button
         className="discovery-button"
@@ -283,16 +319,18 @@ function RearrangeScene({
         }}
         type="button"
       >
-        {moved ? "Return to the first arrangement" : "Spread out the same sparks"}
+        {moved ? "Return to the first arrangement" : "Spread out the same group"}
       </button>
     </div>
   );
 }
 
 function PartWholeBuilder({
+  actors,
   step,
   onInteracted,
 }: {
+  actors: SceneActors;
   step: LessonStep;
   onInteracted: () => void;
 }) {
@@ -300,6 +338,7 @@ function PartWholeBuilder({
   const [left, setLeft] = useState(step.content.groupA ?? total);
   const right = total - left;
   const [moved, setMoved] = useState(false);
+  const actorSplit = splitCreatureActors(total, left, "part-whole");
 
   function move(nextLeft: number): void {
     setLeft(nextLeft);
@@ -311,10 +350,10 @@ function PartWholeBuilder({
     <div className="part-whole-scene">
       <div className="whole-label"><span>Whole</span><strong>{total}</strong></div>
       <div className="part-grid">
-        <PartCard label="Part A" quantity={left} />
-        <PartCard label="Part B" quantity={right} tone="mint" />
+        <PartCard actors={actors} actorIds={actorSplit.partA} label="Part A" part="a" quantity={left} />
+        <PartCard actors={actors} actorIds={actorSplit.partB} label="Part B" part="b" quantity={right} tone="mint" />
       </div>
-      <div className="move-controls" aria-label="Move sparks between parts">
+      <div className="move-controls" aria-label="Move objects between parts">
         <button disabled={left <= 1} onClick={() => move(left - 1)} type="button">Move one right →</button>
         <button disabled={right <= 1} onClick={() => move(left + 1)} type="button">← Move one left</button>
       </div>
@@ -324,22 +363,31 @@ function PartWholeBuilder({
 }
 
 function CombineGroups({
+  actors,
   step,
   onInteracted,
 }: {
+  actors: SceneActors;
   step: LessonStep;
   onInteracted: () => void;
 }) {
   const [combined, setCombined] = useState(false);
   const left = step.content.groupA ?? 0;
   const right = step.content.groupB ?? 0;
+  const actorGroups = combineCreatureActors(left, right, "addition");
   return (
     <div className={`combine-scene ${combined ? "combine-scene-done" : ""}`}>
-      <div className="combine-groups" aria-label={`${left} sparks and ${right} sparks`}>
-        <ObjectGroup quantity={left} label={`First group: ${left}`} />
-        <span className="combine-symbol" aria-hidden="true">+</span>
-        <ObjectGroup quantity={right} label={`Second group: ${right}`} tone="mint" />
-      </div>
+      {!combined ? (
+        <div className="combine-groups" aria-label={`${left} objects and ${right} objects`}>
+          <MathematicalCollection actors={actors} actorIds={actorGroups.first} groupId="addend-a" label={`First group: ${left}`} quantity={left} />
+          <span className="combine-symbol" aria-hidden="true">+</span>
+          <MathematicalCollection actors={actors} actorIds={actorGroups.second} groupId="addend-b" label={`Second group: ${right}`} quantity={right} tone="mint" />
+        </div>
+      ) : (
+        <div className="combine-groups-complete">
+          <MathematicalCollection actors={actors} actorIds={actorGroups.combined} groupId="combined" label={`Combined group: ${left + right}`} moved quantity={left + right} />
+        </div>
+      )}
       <button
         className="discovery-button"
         disabled={combined}
@@ -383,9 +431,11 @@ function NumberLineExplore({ step, onInteracted }: { step: LessonStep; onInterac
 }
 
 function AssessmentScene({
+  actors,
   step,
   exercise,
 }: {
+  actors: SceneActors;
   step: LessonStep;
   exercise: GeneratedExercise | null;
 }) {
@@ -398,7 +448,7 @@ function AssessmentScene({
   ) {
     return content.story ? <p className="story-card">{content.story}</p> : null;
   }
-  return <ContentScene step={step} content={content} exercise={exercise} />;
+  return <ContentScene actors={actors} step={step} content={content} exercise={exercise} />;
 }
 
 function TeachMascotScene({ step }: { step: LessonStep }) {
@@ -414,10 +464,12 @@ function TeachMascotScene({ step }: { step: LessonStep }) {
 }
 
 function ResponseControl({
+  actors,
   disabled,
   exercise,
   onRespond,
 }: {
+  actors: SceneActors;
   disabled: boolean;
   exercise: GeneratedExercise;
   onRespond: (response: LearnerResponse) => void;
@@ -459,6 +511,7 @@ function ResponseControl({
           disabled={disabled}
           definition={exercise.response}
           exercise={exercise}
+          actors={actors}
           onRespond={onRespond}
         />
       );
@@ -476,6 +529,7 @@ function ResponseControl({
           disabled={disabled}
           definition={exercise.response}
           exercise={exercise}
+          actors={actors}
           onRespond={onRespond}
         />
       );
@@ -647,11 +701,13 @@ function BriefVisualResponseControl({
 }
 
 function TouchSequenceControl({
+  actors,
   disabled,
   definition,
   exercise,
   onRespond,
 }: {
+  actors: SceneActors;
   disabled: boolean;
   definition: Extract<GeneratedExercise["response"], { mode: "touch-sequence" }>;
   exercise: GeneratedExercise;
@@ -666,9 +722,11 @@ function TouchSequenceControl({
   }
   return (
     <div className="touch-response">
-      <ObjectGroup
+      <MathematicalCollection
+        actors={actors}
+        actorIds={definition.targetIds}
         arrangement={exercise.payload.arrangement}
-        label={`${definition.targetIds.length} objects to count`}
+        label={actors.useCreatures ? "Countable group of Mibbles" : "Countable group of objects"}
         {...(!disabled ? { onTouch: touch } : {})}
         quantity={definition.targetIds.length}
         touched={touched}
@@ -743,11 +801,13 @@ function OrderedSequenceControl({
 }
 
 function PartWholeResponseControl({
+  actors,
   disabled,
   definition,
   exercise,
   onRespond,
 }: {
+  actors: SceneActors;
   disabled: boolean;
   definition: Extract<GeneratedExercise["response"], { mode: "part-whole-build" }>;
   exercise: GeneratedExercise;
@@ -758,6 +818,7 @@ function PartWholeResponseControl({
   const [partA, setPartA] = useState(initialLeft);
   const [adjusted, setAdjusted] = useState(false);
   const partB = whole - partA;
+  const actorSplit = splitCreatureActors(whole, partA, "part-response");
   return (
     <div className="part-whole-response">
       <div className="whole-label"><span>Whole to build</span><strong>{whole}</strong></div>
@@ -767,8 +828,8 @@ function PartWholeResponseControl({
         </p>
       )}
       <div className="part-grid">
-        <PartCard label="Part A" quantity={partA} />
-        <PartCard label="Part B" quantity={partB} tone="mint" />
+        <PartCard actors={actors} actorIds={actorSplit.partA} label="Part A" part="a" quantity={partA} />
+        <PartCard actors={actors} actorIds={actorSplit.partB} label="Part B" part="b" quantity={partB} tone="mint" />
       </div>
       <div className="move-controls" aria-label="Adjust the two parts">
         <button disabled={disabled || partA <= definition.minimumPart} onClick={() => { setPartA((value) => value - 1); setAdjusted(true); }} type="button">Move one to part B →</button>
@@ -787,11 +848,17 @@ function PartWholeResponseControl({
 }
 
 function PartCard({
+  actors,
+  actorIds,
   label,
+  part,
   quantity,
   tone = "coral",
 }: {
+  actors?: SceneActors;
+  actorIds?: string[];
   label: string;
+  part?: "a" | "b";
   quantity: number;
   tone?: "coral" | "mint";
 }) {
@@ -799,16 +866,77 @@ function PartCard({
     <div className="part-card">
       <span>{label}</span>
       <strong>{quantity}</strong>
-      <ObjectGroup quantity={quantity} label={`${label}: ${quantity}`} tone={tone} />
+      <MathematicalCollection
+        actors={actors ?? { useCreatures: false, variant: "meadow", hintStart: false }}
+        {...(actorIds ? { actorIds } : {})}
+        groupId={part ? `part-${part}` : "part"}
+        label={`${label}: ${quantity}`}
+        {...(part ? { part } : {})}
+        quantity={quantity}
+        tone={tone}
+      />
     </div>
   );
 }
 
+function MathematicalCollection({
+  actors,
+  actorIds,
+  arrangement,
+  groupId,
+  label,
+  moved,
+  onTouch,
+  part,
+  quantity,
+  tone = "coral",
+  touched,
+}: {
+  actors: SceneActors;
+  actorIds?: string[];
+  arrangement?: LessonStep["content"]["arrangement"];
+  groupId?: string;
+  label: string;
+  moved?: boolean;
+  onTouch?: (index: number) => void;
+  part?: "a" | "b";
+  quantity: number;
+  tone?: "coral" | "mint";
+  touched?: Set<number>;
+}) {
+  return actors.useCreatures ? (
+    <CreatureGroup
+      {...(actorIds ? { actorIds } : {})}
+      {...(arrangement ? { arrangement } : {})}
+      count={quantity}
+      {...(groupId ? { groupId } : {})}
+      hintStart={actors.hintStart}
+      label={label}
+      {...(moved !== undefined ? { moved } : {})}
+      {...(onTouch ? { onTouch } : {})}
+      {...(part ? { part } : {})}
+      {...(touched ? { touched } : {})}
+      variant={actors.variant}
+    />
+  ) : (
+    <ObjectGroup
+      {...(arrangement ? { arrangement } : {})}
+      label={label}
+      {...(onTouch ? { onTouch } : {})}
+      quantity={quantity}
+      tone={tone}
+      {...(touched ? { touched } : {})}
+    />
+  );
+}
+
 function ContentScene({
+  actors,
   step,
   content,
   exercise = null,
 }: {
+  actors: SceneActors;
   step: LessonStep;
   content: LessonStep["content"];
   exercise?: GeneratedExercise | null;
@@ -870,10 +998,10 @@ function ContentScene({
   }
   if (content.groupA !== undefined && content.groupB !== undefined) {
     return (
-      <div className="assessment-groups">
-        <ObjectGroup quantity={content.groupA} label={objectGroupAccessibleLabel(content, "groupA", `First group: ${content.groupA}`)} />
+      <div className={`assessment-groups ${actors.hintStart ? "assessment-groups-hint" : ""}`}>
+        <MathematicalCollection actors={actors} actorIds={creatureActorIds(content.groupA, "comparison-a")} groupId="comparison-a" quantity={content.groupA} label={objectGroupAccessibleLabel(content, "groupA", `First group: ${content.groupA}`)} />
         <span aria-hidden="true">{content.relationship === "compare" ? "compared with" : "+"}</span>
-        <ObjectGroup quantity={content.groupB} label={objectGroupAccessibleLabel(content, "groupB", `Second group: ${content.groupB}`)} tone="mint" />
+        <MathematicalCollection actors={actors} actorIds={creatureActorIds(content.groupB, "comparison-b")} groupId="comparison-b" quantity={content.groupB} label={objectGroupAccessibleLabel(content, "groupB", `Second group: ${content.groupB}`)} tone="mint" />
         {content.equation && <strong>{content.equation}</strong>}
       </div>
     );
@@ -884,12 +1012,16 @@ function ContentScene({
   }
   if (content.quantity !== undefined) {
     if (content.quantity === 0) {
-      return <div aria-label="Empty collection of objects" className="empty-collection">Empty collection</div>;
+      return actors.useCreatures
+        ? <CreatureGroup actorIds={[]} count={0} label="Empty collection of Mibbles" variant={actors.variant} />
+        : <div aria-label="Empty collection of objects" className="empty-collection">Empty collection</div>;
     }
     return (
-      <ObjectGroup
+      <MathematicalCollection
+        actors={actors}
+        actorIds={creatureActorIds(content.quantity, "quantity")}
         arrangement={content.arrangement}
-        label={objectGroupAccessibleLabel(content, "quantity", `${content.quantity} sparks`)}
+        label={objectGroupAccessibleLabel(content, "quantity", `${content.quantity} objects`)}
         quantity={content.quantity}
       />
     );

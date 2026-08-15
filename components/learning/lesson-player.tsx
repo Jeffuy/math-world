@@ -4,8 +4,16 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LessonInteraction } from "@/components/learning/lesson-interactions";
+import {
+  LessonEntryTransition,
+  LessonEnvironmentShell,
+  LessonStageHeader,
+  LessonTrailProgress,
+  StageCompletionEmblem,
+} from "@/components/learning/lesson-environment";
 import { FoundationPlacement } from "@/components/learning/foundation-placement";
 import { Mascot } from "@/components/mascot/mascot";
+import type { PipExpression } from "@/components/mascot/mascot";
 import { MasteryMeter } from "@/components/progress/mastery-meter";
 import { seedSkillById, seedSkills } from "@/learning/curriculum/seed";
 import type {
@@ -17,6 +25,14 @@ import type {
 } from "@/learning/domain/types";
 import { generateExerciseForStep } from "@/learning/exercises/generators";
 import { validateResponse } from "@/learning/exercises/validation";
+import { resolveLessonEnvironment } from "@/learning/environments/counting-wilds-lessons";
+import {
+  buildWorldReturnHref,
+  parseWorldLessonEntry,
+  type WorldLessonEntryContext,
+} from "@/learning/environments/entry-context";
+import { environmentPresentationSafety } from "@/learning/environments/safety";
+import type { LessonEnvironment } from "@/learning/environments/types";
 import { seedLessonById, seedLessons } from "@/learning/lessons/seed";
 import {
   createInitialSkillState,
@@ -63,9 +79,13 @@ export function LessonPlayer() {
   const [interactionReady, setInteractionReady] = useState(false);
   const [lastEvidenceAccepted, setLastEvidenceAccepted] = useState(true);
   const [showPlacement, setShowPlacement] = useState(false);
+  const [entryContext, setEntryContext] = useState<WorldLessonEntryContext | null>(null);
+  const [showEntryTransition, setShowEntryTransition] = useState(false);
+  const [reviewJourneyComplete, setReviewJourneyComplete] = useState(false);
 
   const lesson = seedLessonById.get(activity.lessonId)!;
   const skill = seedSkillById.get(lesson.skillId)!;
+  const environment = resolveLessonEnvironment(skill.id);
   const session = getLessonSession(progress, lesson.id, lesson.initialSeed);
   const isReview = activity.kind === "delayed-review";
   const isWaiting = activity.kind === "wait-for-review";
@@ -98,6 +118,10 @@ export function LessonPlayer() {
   const visibleStatus = masteryStatusAt(skillState, new Date());
   const misconception = getMisconception(result?.misconceptionId);
   const lessonComplete = !isReview && !isWaiting && !isConsolidation && step === undefined;
+  const journeyComplete = lessonComplete || reviewJourneyComplete;
+  const environmentSafety = step
+    ? environmentPresentationSafety({ environment, step, exercise, hintLevel })
+    : null;
   const recommendedNow = selectNextActivity(
     seedSkills,
     seedLessons,
@@ -108,7 +132,8 @@ export function LessonPlayer() {
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       const loaded = loadGuestProgress(window.localStorage);
-      const requestedLessonId = new URL(window.location.href).searchParams.get("lesson");
+      const url = new URL(window.location.href);
+      const requestedLessonId = url.searchParams.get("lesson");
       let preparedProgress = loaded;
       const requestedWorldActivity = requestedLessonId
         ? worldLessonActivity(
@@ -148,15 +173,25 @@ export function LessonPlayer() {
         recommended?.skillId === requestedWorldActivity.skillId
         ? recommended
         : requestedWorldActivity;
+      const nextActivity = worldActivity ?? recommended ?? initialActivity;
+      const nextContext = parseWorldLessonEntry(url, countingWilds, nextActivity.lessonId);
+      const replayingCompletedStage = requestedWorldActivity?.kind === "explore" &&
+        requestedSkillState !== undefined &&
+        ["proficient", "mastered"].includes(requestedSkillState.status);
       setProgress(preparedProgress);
-      setActivity(
-        worldActivity ??
-          recommended ??
-          initialActivity,
-      );
+      setActivity(nextActivity);
+      setEntryContext(nextContext);
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      setShowEntryTransition(Boolean(nextContext && !replayingCompletedStage && !prefersReducedMotion));
     });
     return () => window.cancelAnimationFrame(frame);
   }, []);
+
+  useEffect(() => {
+    if (!showEntryTransition) return;
+    const timer = window.setTimeout(() => setShowEntryTransition(false), 850);
+    return () => window.clearTimeout(timer);
+  }, [showEntryTransition]);
 
   function persist(next: LearnerProgress): void {
     setProgress(next);
@@ -171,6 +206,8 @@ export function LessonPlayer() {
       skillId: chosen.skillId,
       reason: "Explore this idea freely. Your main path will still build the earlier ideas first.",
     });
+    setEntryContext(null);
+    setReviewJourneyComplete(false);
     resetStepView();
     focusHeading();
   }
@@ -178,6 +215,8 @@ export function LessonPlayer() {
   function returnToRecommendation(): void {
     const next = selectNextActivity(seedSkills, seedLessons, progress, new Date());
     if (next) setActivity(next);
+    setEntryContext(null);
+    setReviewJourneyComplete(false);
     resetStepView();
     focusHeading();
   }
@@ -262,7 +301,14 @@ export function LessonPlayer() {
           lesson.initialSeed,
           exercise.id,
         );
-    moveToRecommended({ ...afterReview, updatedAt: new Date().toISOString() });
+    const finished = { ...afterReview, updatedAt: new Date().toISOString() };
+    if (reviewPassed) {
+      persist(finished);
+      setReviewJourneyComplete(true);
+      focusHeading();
+      return;
+    }
+    moveToRecommended(finished);
   }
 
   function continueAfterJourney(): void {
@@ -300,6 +346,8 @@ export function LessonPlayer() {
     }
     persist(preparedProgress);
     if (next) setActivity(next);
+    setEntryContext(null);
+    setReviewJourneyComplete(false);
     resetStepView();
     focusHeading();
   }
@@ -350,26 +398,30 @@ export function LessonPlayer() {
   }
 
   return (
-    <>
-      <section className="guided-banner" aria-labelledby="guided-heading">
-        <div>
-          <p className="section-kicker">{activityKicker(activity)}</p>
-          <h1 id="guided-heading">{activityHeading(activity, lesson.title)}</h1>
-          <p>{activity.reason}</p>
-        </div>
-        <div className="guided-actions">
-        {progress.placement.status !== "completed" && activity.kind !== "explore" && (
-          <button className="button button-primary" onClick={startPlacement} type="button">
-            {progress.placement.status === "in-progress" ? "Continue placement" : "Find my starting point"}
-          </button>
+    <LessonEnvironmentShell environment={environment} safety={environmentSafety}>
+      <LessonEntryTransition environment={environment} visible={showEntryTransition} />
+      <LessonStageHeader
+        actions={(
+          <>
+            {progress.placement.status !== "completed" && activity.kind !== "explore" && (
+              <button className="button button-primary" onClick={startPlacement} type="button">
+                {progress.placement.status === "in-progress" ? "Continue placement" : "Find my starting point"}
+              </button>
+            )}
+            {activity.kind === "explore" && (
+              <button className="button button-dark" onClick={returnToRecommendation} type="button">
+                Continue learning <span aria-hidden="true">→</span>
+              </button>
+            )}
+          </>
         )}
-        {activity.kind === "explore" && (
-          <button className="button button-dark" onClick={returnToRecommendation} type="button">
-            Continue learning <span aria-hidden="true">→</span>
-          </button>
-        )}
-        </div>
-      </section>
+        activityLabel={activityKicker(activity)}
+        environment={environment}
+        objective={lesson.objective}
+        reason={activity.reason}
+        safety={environmentSafety}
+        title={activityHeading(activity, lesson.title)}
+      />
 
       <details className="lesson-library">
         <summary>Explore the lesson library</summary>
@@ -428,10 +480,15 @@ export function LessonPlayer() {
 
         <section className="exercise-card" aria-labelledby="lesson-step-heading">
           <div className="exercise-meta">
-            <span>{isReview ? "Remember it later" : isWaiting ? "Review scheduled" : isConsolidation ? "Quick practice" : lessonComplete ? "Lesson complete" : `${step?.phase ?? "learning"} · step ${stepIndex + 1} of ${lesson.steps.length}`}</span>
+            <span>{isReview ? "Remember it later" : isWaiting ? "Review scheduled" : isConsolidation ? "Quick practice" : journeyComplete ? "Lesson complete" : `${step?.phase ?? "learning"} · step ${stepIndex + 1} of ${lesson.steps.length}`}</span>
             <span>{progressPercentage}% of this journey</span>
           </div>
           <div className="exercise-rule" aria-hidden="true"><span style={{ width: `${progressPercentage}%` }} /></div>
+          <LessonTrailProgress
+            complete={journeyComplete || isWaiting || isConsolidation}
+            current={isReview ? (reviewJourneyComplete ? 1 : 0) : stepIndex}
+            total={isReview ? 1 : lesson.steps.length}
+          />
 
           <AnimatePresence mode="wait">
             {isWaiting ? (
@@ -440,12 +497,14 @@ export function LessonPlayer() {
                 lessonTitle={lesson.title}
                 reviewDueAt={skillState.reviewDueAt}
               />
-            ) : lessonComplete ? (
+            ) : journeyComplete ? (
               <JourneyComplete
+                environment={environment}
                 key={`${lesson.id}-complete`}
                 nextActivity={recommendedNow}
                 onContinue={continueAfterJourney}
-                skillId={skill.id}
+                returnHref={buildWorldReturnHref(entryContext, skill.id)}
+                reviewed={reviewJourneyComplete}
                 status={visibleStatus}
               />
             ) : step ? (
@@ -463,7 +522,9 @@ export function LessonPlayer() {
                 <p className="step-guidance">{step.guidance}</p>
                 <LessonInteraction
                   disabled={exerciseCompleted || Boolean(result?.isCorrect) || (isReview && result !== null)}
+                  environment={environment}
                   exercise={exercise}
+                  hintLevel={hintLevel}
                   onRespond={submitResponse}
                   onInteracted={() => setInteractionReady(true)}
                   step={step}
@@ -472,7 +533,7 @@ export function LessonPlayer() {
             ) : null}
           </AnimatePresence>
 
-          {step && (
+          {step && !journeyComplete && (
             <>
               <div className="exercise-help">
                 {step.hints.length > 0 && !exerciseCompleted && !result?.isCorrect && (
@@ -490,7 +551,9 @@ export function LessonPlayer() {
               </div>
 
               <div className={`feedback-panel ${result ? (result.isCorrect ? "feedback-correct" : "feedback-retry") : ""}`} aria-live="polite">
-                <Mascot size="small" />
+                {(!step.assessment || result || exerciseCompleted) && (
+                  <Mascot expression={feedbackPipExpression(result, exerciseCompleted, interactionReady)} explorer size="small" />
+                )}
                 <div>
                   {result ? (
                     <>
@@ -533,30 +596,35 @@ export function LessonPlayer() {
           )}
         </section>
       </div>
-    </>
+    </LessonEnvironmentShell>
   );
 }
 
 function JourneyComplete({
+  environment,
   nextActivity,
   onContinue,
-  skillId,
+  returnHref,
+  reviewed,
   status,
 }: {
+  environment: LessonEnvironment;
   nextActivity: LearningActivity | null;
   onContinue: () => void;
-  skillId: string;
+  returnHref: string;
+  reviewed: boolean;
   status: string;
 }) {
-  const proficient = status === "proficient" || status === "review-due";
+  const proficient = ["proficient", "review-due", "mastered"].includes(status);
   return (
     <motion.div animate={{ opacity: 1, y: 0 }} className="lesson-complete" initial={{ opacity: 0, y: 8 }}>
-      <Mascot size="large" />
-      <p className="exercise-overline">{proficient ? "Ready for now" : "Understanding is growing"}</p>
-      <h2 id="lesson-step-heading">{proficient ? "You can use this idea today." : "This idea is taking shape."}</h2>
-      <p>{proficient ? "A later review will check whether it stayed with you." : "Mathworld will choose the most useful next practice or earlier idea."}</p>
+      <StageCompletionEmblem environment={environment} mastered={status === "mastered"} />
+      <Mascot expression="celebrating" explorer size="large" />
+      <p className="exercise-overline">{reviewed ? "Review complete" : proficient ? "Ready for now" : "Understanding is growing"}</p>
+      <h2 id="lesson-step-heading">{reviewed ? "This idea stayed with you." : proficient ? "You can use this idea today." : "This idea is taking shape."}</h2>
+      <p>{reviewed ? `${environment.landmark} remembers your return.` : proficient ? "A later review will check whether it stayed with you." : "Mathworld will choose the most useful next practice or earlier idea."}</p>
       <div className="lesson-complete-actions">
-        <Link className="button button-primary" href={`/world?return=${skillId}`}>
+        <Link className="button button-primary" href={returnHref}>
           Back to the world <span aria-hidden="true">→</span>
         </Link>
         {nextActivity && (
@@ -567,6 +635,17 @@ function JourneyComplete({
       </div>
     </motion.div>
   );
+}
+
+function feedbackPipExpression(
+  result: ValidationResult | null,
+  exerciseCompleted: boolean,
+  interactionReady: boolean,
+): PipExpression {
+  if (result?.isCorrect) return "celebrating";
+  if (result) return result.misconceptionId ? "confused" : "thinking";
+  if (exerciseCompleted) return "idle";
+  return interactionReady ? "curious" : "thinking";
 }
 
 function WaitingForReview({

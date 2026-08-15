@@ -39,12 +39,14 @@ The current foundation includes:
 - data-defined teaching purposes, representations, response modes, difficulty, evidence quality, progressive hints, and misconception targets;
 - deterministic assessed exercises, device-local progress, and separate effort and mastery systems.
 - an original first adventure map at `/world`, where The Counting Wilds turns the real 16-lesson graph into connected, branching, replayable geography;
-- reusable Pip explorer states, mathematical Mibble collections, and a restrained supporting cast for future lesson use;
+- reusable Pip explorer states, mathematical Mibble collections, and a restrained supporting cast used across world-aware lesson environments;
 - a brief-visual subitising interaction with a persistent-view accessibility alternative whose evidence is classified honestly;
 - graph-aware foundation placement that checks independent roots separately, skips only dependants whose foundations are uncertain, and never grants retained mastery;
 - a public `/curriculum` atlas spanning first quantities through research-frontier mathematics, separate from the lesson runtime.
 
 The intended learner flow is landing page → `/world` → a selected `/learn` journey → back to `/world`. The world is a graph-aware navigation layer, not a second progression engine. `/learn` still opens on one recommended activity when visited directly. Due retention checks come first, unfinished teaching comes next, and new concepts open only when their foundations are proficient. After a teaching journey, deterministic consolidation requests only the missing independent, transfer, or misconception-recovery evidence instead of replaying the tutorial. The lesson library remains secondary exploration; exploring a blocked concept may earn effort XP but cannot create mastery evidence.
+
+The selected stage now supplies a reusable visual environment around the lesson without owning its mathematics. Concrete quantity lessons may use stable Mibble actors; structured dots, symbols, diagrams, and number lines remain when abstraction is the intended representation. Ambient actors and mathematical actors are separate, and assessment-aware scenery cannot expose answers. See [WORLD-LESSONS.md](./WORLD-LESSONS.md).
 
 The concept map is broader than the released lesson library on purpose. It establishes prerequisite structure without pretending that the unreleased concepts already have teaching content.
 

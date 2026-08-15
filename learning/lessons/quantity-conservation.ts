@@ -23,17 +23,17 @@ export const quantityConservationLesson: Lesson = {
   initialSeed: 5101,
   steps: [
     {
-      id: "conservation-move-five", phase: "touch", purpose: "discover", title: "Spread the same objects", prompt: "Move the five sparks farther apart.", guidance: "Watch whether any spark enters or leaves.", interaction: "rearrange", representation: "objects",
-      content: { quantity: 5, arrangement: "five-frame", alternateArrangement: "scattered", reveal: "The spaces changed. The five sparks did not." },
-      hints: [{ level: 1, kind: "attention-cue", text: "Follow each spark instead of looking at the empty space." }], misconceptionIds: [misconceptionId],
+      id: "conservation-move-five", phase: "touch", purpose: "discover", title: "Spread the same objects", prompt: "Move the five objects farther apart.", guidance: "Watch whether any object enters or leaves.", interaction: "rearrange", representation: "objects",
+      content: { quantity: 5, arrangement: "five-frame", alternateArrangement: "scattered", reveal: "The spaces changed. The five objects did not." },
+      hints: [{ level: 1, kind: "attention-cue", text: "Follow each object instead of looking at the empty space." }], misconceptionIds: [misconceptionId],
     },
     {
       id: "conservation-explain-identity", phase: "explain", purpose: "teach", title: "Moving is not adding", prompt: "The same objects can take a new shape.", guidance: "Notice what would have to happen for the amount to change.", interaction: "explanation", representation: "objects",
       content: { quantity: 5, arrangement: "circle", explanation: { body: "An amount changes only when an object is added or taken away.", highlight: "Moving or spacing the same objects keeps the amount." } }, hints: [], misconceptionIds: [],
     },
     {
-      id: "conservation-worked-six", phase: "explain", purpose: "teach", title: "Check the move", prompt: "Six counters change from a row to a circle.", guidance: "Follow the short check.", interaction: "worked-example", representation: "objects",
-      content: { quantity: 6, arrangement: "line", workedExample: { problem: "Did the amount change?", lines: [{ label: "Before", body: "There are six counters in the row." }, { label: "Move", body: "Each counter moves into the circle." }, { label: "After", body: "The same six counters are still present." }], conclusion: "The arrangement changed, not the amount." } }, hints: [], misconceptionIds: [],
+      id: "conservation-worked-six", phase: "explain", purpose: "teach", title: "Check the move", prompt: "Six objects change from a row to a circle.", guidance: "Follow the short check.", interaction: "worked-example", representation: "objects",
+      content: { quantity: 6, arrangement: "line", workedExample: { problem: "Did the amount change?", lines: [{ label: "Before", body: "There are six objects in the row." }, { label: "Move", body: "Each object moves into the circle." }, { label: "After", body: "The same six objects are still present." }], conclusion: "The arrangement changed, not the amount." } }, hints: [], misconceptionIds: [],
     },
     assessedFoundationStep("guided", {
       id: "conservation-guided", title: "Predict after a move", prompt: "These objects will spread out. What happens to the amount?", guidance: "Check whether anything was added or taken away.", interaction: "rearrange", representation: "objects", content: { arrangement: "line", alternateArrangement: "scattered" },

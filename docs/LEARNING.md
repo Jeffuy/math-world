@@ -83,6 +83,8 @@ This keeps “cardinality” as a stable mathematical idea while allowing many c
 
 Representations are recorded on both lesson steps and attempts. Rendering follows this metadata: story assessment does not reveal a concrete object model, equation assessment shows the symbolic relationship, number-word sequences render as sequences, and part-whole or number-bond assessment uses the corresponding diagram. `visualSupport` can deliberately suppress a complete model. Number Bonds assesses roles in complete relationships; calculating an unknown part remains the separate future Missing Parts skill.
 
+World-aware presentation follows the same metadata. The early representation ladder is concrete Mibbles or objects → structured dots → number words → numerals → part-whole diagrams → equations. A `LessonEnvironment` can contextualise a declared representation but cannot replace it, change validation, or add evidence. Stable Mibble IDs make touching, conservation, splitting, and combining visible while ordered touch history and constructed part values remain the mathematical response. See [WORLD-LESSONS.md](./WORLD-LESSONS.md).
+
 A change of surface is not automatically transfer. Transfer and delayed-review evidence is rejected if it claims the same context or full visual support. Lesson validation also requires the retained check to vary the independent representation.
 
 ## Hints and misconceptions

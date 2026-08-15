@@ -113,6 +113,8 @@ Every lesson must do more than present a sequence of questions. The normal journ
 
 Not every mathematical idea needs the same interaction. Prefer the smallest interaction that exposes the intended reasoning: touching for one-to-one correspondence, construction for ordering and part-whole work, and mathematical positions for number lines.
 
+When a released lesson receives a world environment, author context only after choosing the necessary representation. Use creatures for genuinely concrete actions, preserve structured dots and exact mathematical controls when they are stronger, and keep the environment free of answers and learning rules. Declare ambient and mathematical actors separately; never add a decorative countable group to a count-sensitive screen. See [WORLD-LESSONS.md](./WORLD-LESSONS.md).
+
 ## Evidence quality
 
 Assessment mode alone does not establish evidence quality. Ask whether the response demonstrates the target capability.

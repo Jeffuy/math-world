@@ -18,10 +18,12 @@ Characters give Mathworld recurring identity and can later become mathematical o
 - **Silhouette:** one compact rounded body, two separated eyes, two tiny visible feet, and one simple surface mark. Groups keep enough spacing to count every body.
 - **Personality:** curious and social without constant dialogue. A Mibble may watch, gather, separate, or sleep.
 - **Speaking style:** Mibbles do not normally speak. Small reactions are visual and never mathematically necessary.
-- **Mathematical uses:** countable objects that can later be touched, moved, compared, combined, rearranged, or divided into part-whole groups. `CreatureGroup` supports exact collections from 0 to 20; its children are marked as mathematical rather than decorative.
+- **Mathematical uses:** countable objects that can be touched, moved, compared, combined, rearranged, or divided into part-whole groups. `CreatureGroup` supports exact collections from 0 to 20, stable actor IDs, touched/selected/moved state, arrangements, and part roles; validation remains outside the component.
 - **Variants:** Meadow has a warm rounded body; Leaf has a leaf-like body and vertical mark; Courier has a warm body and square mark; Cave has a stonier irregular body and circular mark; Moon has a cool body and light round mark. Variant differences combine colour, silhouette, and mark.
 - **Visual restrictions:** avoid fur, accessories, internal detail, overlap, dramatic size differences, or poses that obscure one-to-one counting. Do not encode a mathematical value or group difference with colour alone.
-- **Accessibility:** a mathematical group has one quantity label while individual creatures are hidden from the accessibility tree. Decorative Mibbles are fully hidden. Position, silhouette, and pattern supplement colour.
+- **Accessibility:** a static mathematical group has one safe group label while individual creatures are hidden from the accessibility tree. Interactive creatures expose generic touch controls and counted state without announcing an unknown total. Decorative Mibbles are fully hidden and never marked as mathematical. Position, silhouette, and pattern supplement colour.
+
+Ambient Mibbles and mathematical Mibbles are separate roles. Ambient groups disappear in assessments and count-sensitive scenes; the Empty Clearing has none. Mathematical actors preserve identity across conservation, part movement, and group combination. See [WORLD-LESSONS.md](./WORLD-LESSONS.md).
 
 ## Orli
 
@@ -46,4 +48,3 @@ Characters give Mathworld recurring identity and can later become mathematical o
 ## Cast limits
 
 World One uses only Pip, Mibbles, Orli, and Kivi. Add a character only when a recurring mathematical or geographic role cannot be served clearly by this cast. New dialogue should remain optional context and fit in one or two short sentences.
-

@@ -23,6 +23,7 @@ learning/storage         guest parsing, migration, and persistence adapter
 learning/progress        bounded effort XP and rewards
 learning/math            deterministic math utilities
 learning/worlds          world definitions, graph-derived map state, and cosmetic position
+learning/environments    lesson-scene mappings, entry context, actor identity, and presentation safety
 
 components/learning      generic lesson engine and reusable interactions
 components/progress      progress presentation
@@ -37,7 +38,7 @@ Dependencies point from presentation into learning modules, never the reverse. D
 ## Data flow
 
 1. `/world` loads validated guest progress, derives its edges and stage states from the active graph, and recommends the same next skill as guided learning.
-2. Selecting an open stage moves Pip, saves only the cosmetic position, and links to `/learn` with a requested lesson. `/learn` validates that the lesson is open or previously started before honouring the request.
+2. Selecting an open stage moves Pip, saves only the cosmetic position, and links to `/learn` with requested lesson, world, and stage context. `/learn` validates that the lesson is open or previously started before honouring the request.
 3. `/learn` otherwise selects one next activity: due review, blocking foundation, active journey, or ready new concept. The lesson library is secondary exploration.
 4. The client loads and validates schema-versioned guest progress.
 5. The stored lesson cursor selects a teaching step, consolidation step, or review step; an assessed step uses the stored deterministic seed.
@@ -49,6 +50,8 @@ Dependencies point from presentation into learning modules, never the reverse. D
 11. Direct immediate evidence may establish proficiency and schedule review; teaching completion or supporting recognition alone cannot.
 12. Missing evidence selects a focused consolidation step without resetting the teaching journey. Only a due delayed review can establish retained mastery.
 13. The UI looks up targeted remediation and renders the result without deciding correctness or evidence weight.
+14. A presentation-only lesson environment is resolved from the active skill. It may select scene layers and stable Mibble actors, but assessment-aware safety suppresses ambiguous ambient content and answer-bearing signage.
+15. Completion returns through an explicit world/stage URL. The world derives the resulting stage and path state from current progress; it never trusts the return query as evidence of an unlock.
 
 The `/curriculum` route is a separate client boundary that imports the complete static catalog only on that route. It searches locally and initially renders bounded result pages. The landing route and `/learn` import neither catalog data nor the curriculum browser, so the roadmap does not inflate the lesson runtime or first page.
 
@@ -67,6 +70,8 @@ Guest progress schema version 5 adds discriminated learner responses and evidenc
 Schema version 5 also normalizes optional placement state and a proficiency source (`learning` or `placement`) without invalidating earlier version-five guest data. Placement records passed, failed, and not-testable outcomes independently. It scans released lessons in topological order, presents only skills whose prerequisites passed or already exist in saved progress, and continues across other branches after a failure. Placement attempts use direct typed responses, award no XP, and schedule review through mastery domain rules rather than UI shortcuts.
 
 Pip's last stage uses the separate `mathworld.world.counting-wilds.position` key. It is validated against the world definition and never enters schema-versioned learner progress, mastery, placement, or lesson selection.
+
+World entry context is transient URL state, not learner progress. Direct `/learn` access therefore needs no migration and resolves the same default environment by skill. Mathematical actor IDs are deterministic presentation identities; submitted touch histories and part values keep the existing response schemas.
 
 `number-line-placement` stores a mathematical value plus minimum, maximum, target, and step. Its presentation state begins as `null`; pointer, keyboard, Home/End, or move-button interaction establishes the first mathematical value before Check becomes available. Discrete-position validation, clamping, correctness, and misconception diagnosis stay in `learning/exercises/` and never depend on pixels or the DOM.
 

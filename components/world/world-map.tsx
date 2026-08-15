@@ -9,6 +9,7 @@ import { WorldCharacter } from "@/components/world/world-character";
 import { WorldLandscape } from "@/components/world/world-landscape";
 import { seedSkills } from "@/learning/curriculum/seed";
 import type { LearnerProgress } from "@/learning/domain/types";
+import { buildWorldLessonHref } from "@/learning/environments/entry-context";
 import { seedLessons } from "@/learning/lessons/seed";
 import { selectNextActivity } from "@/learning/sessions/select-next-skill";
 import { createGuestProgress, loadGuestProgress } from "@/learning/storage/guest-progress";
@@ -19,6 +20,7 @@ import {
   buildWorldPaths,
   buildWorldStageViews,
   worldPathState,
+  worldPathWasNewlyOpened,
   worldStageActionLabel,
   worldStageStatusLabel,
 } from "@/learning/worlds/world-graph";
@@ -37,6 +39,8 @@ export function WorldMap() {
   const [pipRoute, setPipRoute] = useState<Array<{ x: number; y: number }> | null>(null);
   const [viewMode, setViewMode] = useState<"map" | "list">("map");
   const [celebrating, setCelebrating] = useState(false);
+  const [returnedStageId, setReturnedStageId] = useState<string | null>(null);
+  const [previouslyOpenStageIds, setPreviouslyOpenStageIds] = useState<Set<string> | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
   const recommended = useMemo(
@@ -69,8 +73,19 @@ export function WorldMap() {
         progress: loaded,
         recommendedSkillId: next?.skillId ?? null,
       });
-      const returnSkillId = new URL(window.location.href).searchParams.get("return");
-      const returned = loadedViews.find((view) => view.skill.id === returnSkillId);
+      const returnUrl = new URL(window.location.href);
+      const returnSkillId = returnUrl.searchParams.get("return");
+      const returnWorldId = returnUrl.searchParams.get("world");
+      const returnStageId = returnUrl.searchParams.get("stage");
+      const returnedFromKnownFrontier = returnUrl.searchParams.has("before")
+        ? new Set((returnUrl.searchParams.get("before") ?? "").split(",").filter((stageId) =>
+            countingWilds.stages.some((stage) => stage.id === stageId && stage.kind === "playable"),
+          ))
+        : null;
+      const contextualReturn = returnStageId && (!returnWorldId || returnWorldId === countingWilds.id)
+        ? loadedViews.find((view) => view.stage.id === returnStageId && view.skill.id === returnSkillId)
+        : undefined;
+      const returned = contextualReturn ?? loadedViews.find((view) => view.skill.id === returnSkillId);
       const saved = loadWorldPosition(window.localStorage, countingWilds);
       const savedView = loadedViews.find((view) => view.stage.id === saved && view.replayable);
       const recommendedView = loadedViews.find((view) => view.recommended && view.replayable);
@@ -81,6 +96,8 @@ export function WorldMap() {
         setCurrentStageId(initial.stage.id);
         setSelectedStageId(returned?.stage.id ?? null);
         setCelebrating(Boolean(returned));
+        setReturnedStageId(returned?.stage.id ?? null);
+        setPreviouslyOpenStageIds(returned ? returnedFromKnownFrontier : null);
       }
       setHydrated(true);
     });
@@ -92,6 +109,15 @@ export function WorldMap() {
     const timer = window.setTimeout(() => setCelebrating(false), reduceMotion ? 50 : 900);
     return () => window.clearTimeout(timer);
   }, [celebrating, reduceMotion]);
+
+  useEffect(() => {
+    if (!returnedStageId) return;
+    const timer = window.setTimeout(() => {
+      setReturnedStageId(null);
+      setPreviouslyOpenStageIds(null);
+    }, reduceMotion ? 50 : 1400);
+    return () => window.clearTimeout(timer);
+  }, [reduceMotion, returnedStageId]);
 
   useEffect(() => {
     function closePanel(event: KeyboardEvent) {
@@ -220,7 +246,7 @@ export function WorldMap() {
           >
             <div className="world-map-canvas" style={{ width: countingWilds.bounds.width, height: countingWilds.bounds.height }}>
               <WorldLandscape definition={countingWilds} />
-              <WorldPaths paths={paths} views={stageViews} />
+              <WorldPaths highlightedFromStageId={returnedStageId} paths={paths} previouslyOpenStageIds={previouslyOpenStageIds} views={stageViews} />
               {countingWilds.regions.map((region) => (
                 <div className={`world-region-label region-${region.tone}`} key={region.id} style={{ left: region.x + 18, top: region.y + 18 }}>
                   <strong>{region.name}</strong><span>{region.description}</span>
@@ -294,7 +320,17 @@ export function WorldMap() {
   );
 }
 
-function WorldPaths({ paths, views }: { paths: WorldPath[]; views: WorldStageView[] }) {
+function WorldPaths({
+  highlightedFromStageId,
+  paths,
+  previouslyOpenStageIds,
+  views,
+}: {
+  highlightedFromStageId: string | null;
+  paths: WorldPath[];
+  previouslyOpenStageIds: Set<string> | null;
+  views: WorldStageView[];
+}) {
   const stageById = new Map(views.map((view) => [view.stage.id, view.stage]));
   return (
     <svg aria-hidden="true" className="world-path-layer" viewBox={`0 0 ${countingWilds.bounds.width} ${countingWilds.bounds.height}`}>
@@ -304,8 +340,9 @@ function WorldPaths({ paths, views }: { paths: WorldPath[]; views: WorldStageVie
         if (!from || !to) return null;
         const d = pathData(from.x, from.y, to.x, to.y, path.bend.dx, path.bend.dy);
         const state = worldPathState(path, views);
+        const newlyOpen = worldPathWasNewlyOpened(path, views, highlightedFromStageId, previouslyOpenStageIds);
         return (
-          <g className={`world-path path-${path.style} path-${state}`} key={path.id}>
+          <g className={`world-path path-${path.style} path-${state} ${newlyOpen ? "path-newly-open" : ""}`} key={path.id}>
             <path className="world-path-outline" d={d} />
             <path className="world-path-road" d={d} />
           </g>
@@ -345,7 +382,11 @@ function StagePanel({
         <div className="stage-panel-lock"><strong>Open this path first</strong><ul>{incoming.map((previous) => <li key={previous.stage.id}>{previous.lesson?.title ?? previous.skill.title}</li>)}</ul></div>
       )}
       {view.replayable && view.lesson ? (
-        <Link className="button button-primary" href={`/learn?lesson=${view.lesson.id}&from=world`}>
+        <Link className="button button-primary" href={buildWorldLessonHref(
+          view.stage,
+          countingWilds.id,
+          views.filter((candidate) => candidate.replayable).map((candidate) => candidate.stage.id),
+        )}>
           {worldStageActionLabel(view)} <span aria-hidden="true">→</span>
         </Link>
       ) : view.progressState === "coming-soon" ? (

@@ -135,6 +135,19 @@ export function worldPathState(
   return "available";
 }
 
+export function worldPathWasNewlyOpened(
+  path: WorldPath,
+  views: WorldStageView[],
+  returnedStageId: string | null,
+  previouslyOpenStageIds: ReadonlySet<string> | null,
+): boolean {
+  if (!returnedStageId || !previouslyOpenStageIds || path.fromStageId !== returnedStageId) return false;
+  const destination = views.find((view) => view.stage.id === path.toStageId);
+  return !previouslyOpenStageIds.has(path.toStageId) &&
+    Boolean(destination?.replayable) &&
+    worldPathState(path, views) !== "locked";
+}
+
 export function worldStageStatusLabel(state: WorldStageProgressState): string {
   const labels: Record<WorldStageProgressState, string> = {
     locked: "Path not open yet",

@@ -23,7 +23,8 @@ npm run build
 - **Storage tests** cover schema-version-five round trips, conservative legacy migration, placement-outcome normalisation, and malformed fallback.
 - **Foundation tests** assert standard Next.js scripts and the absence of Sites, Vinext, Vite, Wrangler, Cloudflare Worker, and OpenAI hosting configuration.
 - **Route tests** start the built application with `next start`, request all four public routes, and assert meaningful English HTML with no authentication gate.
-- **World tests** validate all released lesson mappings, graph-derived edges and topology, fresh/locked/placed/replay states, direct-URL blocking, separate cosmetic position, bounded creature quantities, list navigation, keyboard affordances, and reduced motion.
+- **World tests** validate all released lesson and environment mappings, graph-derived edges and topology, fresh/locked/placed/replay states, contextual entry and return URLs, separate cosmetic position, bounded and identity-stable creature quantities, list navigation, keyboard affordances, and reduced motion.
+- **Environment-safety tests** verify that assessment scenery suppresses ambient mathematical noise, target-bearing signage, hidden values, and advance Pip cues; creature labels remain generic when quantities are unknown.
 - **Language tests** require language metadata and scan beginner-facing components for internal product or pedagogy-system terminology.
 - **Catalog tests** validate 1,879 nodes, references, acyclic prerequisites, kind/status separation, authored skill descriptions, implementation truth, academic aliases, 16 available mappings, and named coverage across major mathematical fields.
 - **Assessment-integrity tests** verify that target numbers are not printed in production prompts, hidden values render as unknown, accessible labels do not contain hidden values, dynamic answer positions vary by seed, and no initialized control counts as a learner response.
@@ -62,6 +63,10 @@ When learning UI changes, verify the following in a local browser:
 27. switch to list view and reach every stage without using map coordinates;
 28. verify fresh, partial, placed-proficient, review-due, mastered, and coming-soon stage treatments, including locked URL rejection;
 29. enable reduced motion and confirm Pip moves immediately while paths, water, fog, trees, and creatures stop animating.
+30. enter each released stage from `/world`, verify its region and landmark remain visible in `/learn`, and return to that same stage;
+31. confirm concrete counting, comparison, zero, conservation, part-whole, equality, and combining screens use only their mathematical Mibbles, while subitising, numeral, number-bond, equation, and number-line screens retain the authored abstraction;
+32. inspect every assessed scene for decorative target numerals, hidden values, answer-bearing ARIA labels, ambient creatures, or directional Pip cues;
+33. test fresh entry, replay entry, due-review entry, successful review return, real branching unlock, direct `/learn`, 390px layout, and reduced motion.
 
 The central integrity review question is: can the learner answer correctly without demonstrating the intended capability because the prompt, position, initial state, visual, payload, or accessible name gives something away? Fix any clear yes before release.
 

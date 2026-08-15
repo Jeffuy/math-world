@@ -31,9 +31,11 @@ Progress is a separate layer. Available stones are clear; the recommended stone 
 
 ## Unlocking and replay
 
-The same prerequisite predicate used by guided learning determines whether a new stage is ready. A normal link to `/learn?lesson=...&from=world` is emitted only for a replayable stage. `/learn` independently validates that request before honouring it, so manually typing a locked lesson URL cannot bypass the graph.
+The same prerequisite predicate used by guided learning determines whether a new stage is ready. A world link carries lesson, world, and stage context only for a replayable stage. `/learn` independently validates that request before honouring it, so manually typing a locked lesson URL cannot bypass the graph.
 
 Once a lesson has legitimately started or its skill has a non-new state, its stage remains replayable even if another branch later needs repair. Replay uses the existing exploration and exercise-session rules. The world does not change XP caps, evidence acceptance, guided selection, review scheduling, or lesson cursors.
+
+Returning from completion selects the originating stage. A route illuminates only if the current graph-derived views say its destination is now replayable; the return query never creates availability. Review-due stages enter the existing short delayed review, and successful retention can upgrade the permanent stage treatment. See [WORLD-LESSONS.md](./WORLD-LESSONS.md).
 
 ## Geography and graph reading
 
@@ -64,4 +66,3 @@ The illustration stays behind the interactive information. Stage stones, names, 
 ## Extending worlds
 
 A future world should add another validated `WorldDefinition` and may add its own landscape component. It must reuse the shared world types and graph-derived selectors rather than duplicating prerequisite logic. A future exit may hint at a small adjacent frontier; worlds must never render the whole curriculum atlas or imply that planned catalog entries are playable.
-

@@ -29,9 +29,13 @@ Objects, structured dots, number-word sequences, part-whole diagrams, number bon
 
 Object layouts should support counting paths and grouping without making the answer visually accidental. Colour can distinguish parts but cannot be the only way the distinction is communicated.
 
+Lesson scenery follows the representation instead of competing with it. Concrete quantity work may use Mibbles as stable mathematical actors; structured patterns, exact number lines, numerals, part-whole diagrams, number bonds, and equations remain recognisably mathematical. Ambient actors disappear whenever counting or assessment could make them ambiguous. See [WORLD-LESSONS.md](./WORLD-LESSONS.md).
+
 ## Mascot
 
 Pip is a replaceable CSS character and a pedagogical role. Pip may model a strategy, voice a plausible misconception, ask the learner to explain, or receive a correction. Pip must never provide information required to interpret the mathematics solely through decoration or animation.
+
+Inside lessons, Pip appears for a brief entry, selective teaching or requested hints, outcome feedback, and completion—not beside every instruction. Before an unassisted assessment response Pip is absent or neutral and never points, looks, or stands near a correct option.
 
 On `/world`, Pip is also the explorer. Original rune stones, paths, landscape SVG, Mibbles, Orli, and Kivi extend the existing palette into a handcrafted illustrated map. Yellow and red stones communicate single-route and branching graph topology; checks, moons, rings, labels, and desaturation communicate progress separately. Illustration stays behind legibility, and no proprietary game assets or copied layouts are permitted. See [WORLD-DESIGN.md](./WORLD-DESIGN.md) and [WORLD-CHARACTERS.md](./WORLD-CHARACTERS.md).
 

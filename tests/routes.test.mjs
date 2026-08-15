@@ -46,6 +46,8 @@ test("the guest learning route renders without external infrastructure", async (
   assert.equal(response.status, 200);
   assert.match(html, /Continue learning/);
   assert.match(html, /See small groups at a glance/);
+  assert.match(html, /Arrival Meadow/);
+  assert.match(html, /Mibble Lookout/);
   assert.match(html, /Explore the lesson library/);
   assert.match(html, /Progress stays on this device/);
   assert.doesNotMatch(html, /sign in|create account|password/i);
