@@ -11,12 +11,12 @@ World One is **The Counting Wilds**. It contains the 16 currently released found
 The responsibilities are deliberately separate:
 
 - `learning/curriculum/seed.ts` owns mathematical prerequisites, availability, and graph edges.
-- `learning/worlds/counting-wilds.ts` owns coordinates, regions, landmarks, decorative path bends, and near-future presentation.
+- `learning/worlds/counting-wilds.ts` owns coordinates, regions, landmarks, geographic route waypoints, and near-future presentation.
 - `learning/worlds/world-graph.ts` joins the two. It derives paths, topology, lock state, replay state, recommendation, and learner-facing stage state.
 - `learning/storage/guest-progress.ts` remains the only owner of learning progress.
 - `learning/worlds/position.ts` stores Pip's last stage separately as cosmetic device state.
 
-Coordinates never encode prerequisites. Path bends may style a real graph edge but cannot create one. If the skill graph changes, validation must fail until the map truthfully represents the changed released frontier.
+Coordinates never encode prerequisites. Geographic waypoints may style a real graph edge but cannot create one. Every graph edge must have exactly one bounded visual route, so a graph change fails validation until the map truthfully represents the changed released frontier.
 
 ## Stage stones
 
@@ -41,7 +41,7 @@ Returning from completion selects the originating stage. A route illuminates onl
 
 The authored layout makes divergence and convergence visible. Parallel counting roots gather at How-Many Bridge. Numeral recognition and cardinality converge on naming and zero. Comparison and meaningful numeral connections converge before number order. Part-whole paths branch through equivalent decompositions, number bonds, equality, and addition. The Number Trail and Balance Gate are landmarks for number-line intuition and equality; the Empty Clearing represents zero without treating emptiness as absence of mathematics.
 
-Path style follows geography—trail, bridge, rune path, stepping stones, or cavern tunnel—while every connection still comes from a real prerequisite edge. Locked routes remain visible under mist so the immediate frontier is understandable.
+Path style follows geography—trail, bridge, rune path, stepping stones, or cavern tunnel—while every connection still comes from a real prerequisite edge. Authored waypoints let routes share junctions and follow the painted terrain instead of drawing direct graph wires. Locked routes remain softly visible so the immediate frontier is understandable.
 
 ## Interaction and camera
 
@@ -59,10 +59,10 @@ Every stage is a native button with a combined title, progress state, and topolo
 
 ## Art direction and originality
 
-The landscape, rune stones, paths, Pip explorer details, Mibbles, Orli, and Kivi are original SVG and CSS forms built from Mathworld's paper, ink, coral, mint, and yellow language. The world uses illustrated-adventure conventions—geography, routes, landmarks, and an avatar—but no external game assets, copied layouts, proprietary characters, tile sets, music, sound effects, or retro imitation.
+World One uses the local **Mathworld World One Art Pack v1** under `public/assets/mathworld-world1-assets`. Its authored WebP is the complete environmental base; transparent PNG crops supply Pip, a small supporting cast, and a few ambient Mibbles. The source sheets remain reference material and are not recomposed into CSS or SVG scenery.
 
-The illustration stays behind the interactive information. Stage stones, names, and paths must remain more legible than decorative terrain.
+Stage stones, route state, labels, focus rings, and progress marks remain semantic React/CSS UI above the illustration. Lesson titles are hidden until hover, focus, selection, or the recommended state, so the painted geography remains readable without losing keyboard or screen-reader access.
 
 ## Extending worlds
 
-A future world should add another validated `WorldDefinition` and may add its own landscape component. It must reuse the shared world types and graph-derived selectors rather than duplicating prerequisite logic. A future exit may hint at a small adjacent frontier; worlds must never render the whole curriculum atlas or imply that planned catalog entries are playable.
+A future world should add another validated `WorldDefinition` and may add its own authored landscape asset. It must reuse the shared world types and graph-derived selectors rather than duplicating prerequisite logic. A future exit may hint at a small adjacent frontier; worlds must never render the whole curriculum atlas or imply that planned catalog entries are playable.

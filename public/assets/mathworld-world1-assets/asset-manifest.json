@@ -1,0 +1,92 @@
+{
+  "pack": "Mathworld World One Art Pack v1",
+  "world": "The Counting Wilds",
+  "coordinateSystem": {
+    "width": 1672,
+    "height": 941
+  },
+  "artDirection": "Original hand-painted 2D fantasy adventure; warm natural palette; strong silhouettes; age-neutral; no Nintendo/Mario imitation.",
+  "usageRules": [
+    "Use the painted background and raster art for scenery/characters/creatures.",
+    "Keep stage markers, focus states, labels and interactive UI in HTML/CSS/React.",
+    "Do not stretch individual transparent assets disproportionately.",
+    "Do not render permanent lesson labels on the map.",
+    "The real skill graph remains the source of truth; these coordinates are presentation only."
+  ],
+  "regionAnchors": {
+    "arrivalMeadow": [
+      230,
+      660
+    ],
+    "countingGrove": [
+      280,
+      355
+    ],
+    "symbolVillage": [
+      650,
+      220
+    ],
+    "comparisonCrossing": [
+      660,
+      505
+    ],
+    "emptyClearing": [
+      1040,
+      430
+    ],
+    "numberTrail": [
+      1425,
+      300
+    ],
+    "splitstoneCaverns": [
+      870,
+      700
+    ],
+    "firstOperationClearing": [
+      1370,
+      650
+    ]
+  },
+  "files": {
+    "worldBackground": "world/counting-wilds-background.webp",
+    "pip": [
+      "characters/pip/pip_idle.png",
+      "characters/pip/pip_walk_1.png",
+      "characters/pip/pip_walk_2.png",
+      "characters/pip/pip_happy.png",
+      "characters/pip/pip_thinking.png",
+      "characters/pip/pip_pointing.png"
+    ],
+    "mibbles": [
+      "creatures/mibbles/mibble_meadow_idle.png",
+      "creatures/mibbles/mibble_meadow_happy.png",
+      "creatures/mibbles/mibble_meadow_tapped.png",
+      "creatures/mibbles/mibble_leaf.png",
+      "creatures/mibbles/mibble_cave.png",
+      "creatures/mibbles/mibble_village_sign.png",
+      "creatures/mibbles/mibble_hop.png",
+      "creatures/mibbles/mibble_sleep.png"
+    ],
+    "supportCharacters": [
+      "characters/support/archivist_idle.png",
+      "characters/support/archivist_explaining.png",
+      "characters/support/archivist_happy.png",
+      "characters/support/splitter_idle.png",
+      "characters/support/splitter_splitting.png",
+      "characters/support/splitter_happy.png"
+    ],
+    "landmarks": [
+      "landmarks/symbol_village.png",
+      "landmarks/comparison_bridge.png",
+      "landmarks/empty_clearing_marker.png",
+      "landmarks/number_trail_gate.png",
+      "landmarks/tree_broad.png",
+      "landmarks/tree_pine.png",
+      "landmarks/tree_autumn.png",
+      "landmarks/splitstone_cavern.png",
+      "landmarks/balance_gate.png",
+      "landmarks/signpost.png"
+    ],
+    "sourceSheets": "source-sheets/"
+  }
+}

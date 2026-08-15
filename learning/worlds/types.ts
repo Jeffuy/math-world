@@ -50,10 +50,14 @@ export interface WorldLandmark {
   kind: "village" | "bridge" | "gate" | "cave" | "peak" | "clearing";
 }
 
-export interface WorldPathBend {
+export interface WorldPoint {
+  x: number;
+  y: number;
+}
+
+export interface WorldPathRoute {
   pathId: string;
-  dx: number;
-  dy: number;
+  waypoints: WorldPoint[];
 }
 
 export interface WorldDefinition {
@@ -65,7 +69,7 @@ export interface WorldDefinition {
   regions: WorldRegion[];
   stages: WorldStage[];
   landmarks: WorldLandmark[];
-  pathBends: WorldPathBend[];
+  visualRoutes: WorldPathRoute[];
   futureExit: {
     label: string;
     x: number;
@@ -78,7 +82,7 @@ export interface WorldPath {
   fromStageId: string;
   toStageId: string;
   style: WorldPathStyle;
-  bend: { dx: number; dy: number };
+  waypoints: WorldPoint[];
 }
 
 export interface WorldStageView {

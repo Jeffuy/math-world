@@ -16,7 +16,7 @@ import type {
 export function buildWorldPaths(definition: WorldDefinition, skills: Skill[]): WorldPath[] {
   const stageBySkillId = new Map(definition.stages.map((stage) => [stage.skillId, stage]));
   const skillById = new Map(skills.map((skill) => [skill.id, skill]));
-  const bendByPathId = new Map(definition.pathBends.map((bend) => [bend.pathId, bend]));
+  const routeByPathId = new Map(definition.visualRoutes.map((route) => [route.pathId, route]));
   const paths: WorldPath[] = [];
 
   for (const destination of definition.stages) {
@@ -25,13 +25,13 @@ export function buildWorldPaths(definition: WorldDefinition, skills: Skill[]): W
       const source = stageBySkillId.get(prerequisite.skillId);
       if (!source) continue;
       const id = `${source.id}--${destination.id}`;
-      const bend = bendByPathId.get(id);
+      const route = routeByPathId.get(id);
       paths.push({
         id,
         fromStageId: source.id,
         toStageId: destination.id,
         style: pathStyleFor(destination.regionId),
-        bend: bend ? { dx: bend.dx, dy: bend.dy } : { dx: 0, dy: 0 },
+        waypoints: route?.waypoints ?? [],
       });
     }
   }
@@ -163,9 +163,9 @@ export function worldStageStatusLabel(state: WorldStageProgressState): string {
 
 export function worldStageActionLabel(view: WorldStageView): string {
   if (view.progressState === "review-due") return "Review";
-  if (["proficient", "mastered"].includes(view.progressState)) return "Play again";
-  if (view.progressState === "in-progress") return "Continue lesson";
-  return "Enter lesson";
+  if (["proficient", "mastered"].includes(view.progressState)) return "Replay";
+  if (view.progressState === "in-progress") return "Continue";
+  return "Start";
 }
 
 export function validateWorldDefinition(
@@ -212,11 +212,20 @@ export function validateWorldDefinition(
 
   const paths = buildWorldPaths(definition, skills);
   const pathIds = new Set(paths.map((path) => path.id));
-  for (const bend of definition.pathBends) {
-    if (!pathIds.has(bend.pathId)) errors.push(`Path bend references missing graph edge ${bend.pathId}`);
+  const routedPathIds = new Set<string>();
+  for (const route of definition.visualRoutes) {
+    if (!pathIds.has(route.pathId)) errors.push(`Visual route references missing graph edge ${route.pathId}`);
+    if (routedPathIds.has(route.pathId)) errors.push(`Duplicate visual route for graph edge ${route.pathId}`);
+    routedPathIds.add(route.pathId);
+    for (const waypoint of route.waypoints) {
+      if (waypoint.x < 0 || waypoint.y < 0 || waypoint.x > definition.bounds.width || waypoint.y > definition.bounds.height) {
+        errors.push(`${route.pathId} has a waypoint outside the world bounds`);
+      }
+    }
   }
   for (const path of paths) {
     if (!stageIds.has(path.fromStageId) || !stageIds.has(path.toStageId)) errors.push(`${path.id} references a missing stage`);
+    if (!routedPathIds.has(path.id)) errors.push(`${path.id} is missing an authored visual route`);
   }
   for (const stage of definition.stages.filter((candidate) => candidate.kind === "playable")) {
     const skill = skillById.get(stage.skillId);

@@ -70,7 +70,7 @@ test("the first learning world renders its graph-aware map without an authentica
   const html = await response.text();
   assert.equal(response.status, 200);
   assert.match(html, /The Counting Wilds/);
-  assert.match(html, /Arrival Meadow/);
+  assert.match(html, /counting-wilds-background\.webp/);
   assert.match(html, /Map view/);
   assert.match(html, /List view/);
   assert.match(html, /16.*playable stages/);

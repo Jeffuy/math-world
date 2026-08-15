@@ -1478,6 +1478,37 @@ test("The Counting Wilds maps every current lesson to a valid unique graph stage
   assert.equal(countingWilds.stages.filter((stage) => stage.kind === "future").length, 3);
 });
 
+test("World One stages stay inside the painted map with readable marker spacing", () => {
+  assert.deepEqual(countingWilds.bounds, { width: 1672, height: 941 });
+  for (const stage of countingWilds.stages) {
+    assert.equal(stage.x >= 48 && stage.x <= countingWilds.bounds.width - 48, true, `${stage.id} needs horizontal marker clearance`);
+    assert.equal(stage.y >= 48 && stage.y <= countingWilds.bounds.height - 48, true, `${stage.id} needs vertical marker clearance`);
+  }
+  for (let leftIndex = 0; leftIndex < countingWilds.stages.length; leftIndex += 1) {
+    for (let rightIndex = leftIndex + 1; rightIndex < countingWilds.stages.length; rightIndex += 1) {
+      const left = countingWilds.stages[leftIndex]!;
+      const right = countingWilds.stages[rightIndex]!;
+      assert.equal(Math.hypot(left.x - right.x, left.y - right.y) >= 100, true, `${left.id} and ${right.id} are too close`);
+    }
+  }
+});
+
+test("every real graph edge has one bounded authored geographic route", () => {
+  const paths = buildWorldPaths(countingWilds, seedSkills);
+  assert.deepEqual(
+    countingWilds.visualRoutes.map((route) => route.pathId).sort(),
+    paths.map((path) => path.id).sort(),
+  );
+  assert.equal(new Set(countingWilds.visualRoutes.map((route) => route.pathId)).size, paths.length);
+  for (const path of paths) {
+    assert.equal(path.waypoints.length > 0, true, `${path.id} needs a geographic waypoint`);
+    for (const point of path.waypoints) {
+      assert.equal(point.x >= 0 && point.x <= countingWilds.bounds.width, true);
+      assert.equal(point.y >= 0 && point.y <= countingWilds.bounds.height, true);
+    }
+  }
+});
+
 test("world stones derive yellow, red, terminal, and future topology from graph edges", () => {
   const paths = buildWorldPaths(countingWilds, seedSkills);
   for (const stage of countingWilds.stages) {
@@ -1742,4 +1773,27 @@ test("the world supplies non-spatial navigation and explicit reduced-motion hand
   assert.match(mapSource, /ArrowLeft/);
   assert.match(cssSource, /prefers-reduced-motion: reduce/);
   assert.match(cssSource, /stage-recommended.*animation: none/s);
+});
+
+test("the overworld uses the supplied artwork without permanent map lesson labels", () => {
+  const mapSource = readFileSync(join(repositoryRoot, "components/world/world-map.tsx"), "utf8");
+  const landscapeSource = readFileSync(join(repositoryRoot, "components/world/world-landscape.tsx"), "utf8");
+  const artSource = readFileSync(join(repositoryRoot, "components/world/world-art.tsx"), "utf8");
+  const cssSource = readFileSync(join(repositoryRoot, "app/globals.css"), "utf8");
+  const manifest = JSON.parse(readFileSync(join(repositoryRoot, "public/assets/mathworld-world1-assets/asset-manifest.json"), "utf8")) as {
+    coordinateSystem: { width: number; height: number };
+  };
+  assert.deepEqual(manifest.coordinateSystem, countingWilds.bounds);
+  assert.match(landscapeSource, /counting-wilds-background\.webp/);
+  assert.doesNotMatch(landscapeSource, /<svg|<path|<rect/);
+  assert.match(artSource, /pip_idle\.png/);
+  assert.match(artSource, /pip_walk_1\.png/);
+  assert.match(artSource, /pip_happy\.png/);
+  assert.match(artSource, /mibble_meadow_idle\.png/);
+  assert.doesNotMatch(mapSource, /world-region-label|world-landmark-label/);
+  assert.match(mapSource, /aria-hidden="true" className="stage-node-label"/);
+  assert.match(cssSource, /\.stage-node-label\s*\{[^}]*opacity:\s*0;[^}]*visibility:\s*hidden;/s);
+  assert.match(cssSource, /\.world-stage-node:hover \.stage-node-label/);
+  assert.match(cssSource, /\.world-stage-node:focus-visible \.stage-node-label/);
+  assert.match(cssSource, /\.world-stage-node\[aria-pressed="true"\] \.stage-node-label/);
 });

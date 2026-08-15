@@ -29,7 +29,7 @@ components/learning      generic lesson engine and reusable interactions
 components/progress      progress presentation
 components/math          notation presentation
 components/mascot        replaceable pedagogical guide
-components/world         world map, original landscape, creatures, and supporting cast
+components/world         graph-aware camera map, supplied World One raster art, creatures, and supporting cast
 app/                     App Router routes, metadata, and composition
 ```
 

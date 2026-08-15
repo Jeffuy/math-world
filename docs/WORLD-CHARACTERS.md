@@ -5,12 +5,12 @@ Characters give Mathworld recurring identity and can later become mathematical o
 ## Pip
 
 - **Role:** learner companion and primary world explorer.
-- **Silhouette:** an uneven yellow seed-like shape with two clear eyes, a small mouth, compact feet, and an explorer compass. The shape reads at roughly 44 CSS pixels.
+- **Silhouette:** a warm yellow explorer with a leaf-topped hat, backpack, compass, two clear eyes, and compact feet. On the overworld the supplied raster silhouette reads at roughly the same or slightly greater weight than a 58-pixel stage marker.
 - **Personality:** observant, brave enough to try, pleased by relationships rather than scores, and comfortable being uncertain.
 - **Speaking style:** one short question, observation, or invitation. Pip says things such as “What stayed the same?” rather than explaining a full procedure.
 - **Mathematical uses:** models a move, notices an invariant, offers a plausible misconception for the learner to correct, points to a representation, or celebrates useful effort.
 - **Visual restrictions:** never looks like a baby animal, licensed game mascot, or reward currency. Expressions may change eyes, mouth, feet, and arm, but Pip's core silhouette and yellow body stay stable.
-- **Accessibility:** required information is repeated in text and controls. Animation is optional. The reusable states are idle, walking, curious, thinking, celebrating, confused, pointing, and sleeping.
+- **Accessibility:** required information is repeated in text and controls. Animation is optional. The overworld uses the supplied idle, alternating walk, and happy images; lesson presentation retains its existing task-safe states.
 
 ## Mibbles
 
@@ -23,7 +23,7 @@ Characters give Mathworld recurring identity and can later become mathematical o
 - **Visual restrictions:** avoid fur, accessories, internal detail, overlap, dramatic size differences, or poses that obscure one-to-one counting. Do not encode a mathematical value or group difference with colour alone.
 - **Accessibility:** a static mathematical group has one safe group label while individual creatures are hidden from the accessibility tree. Interactive creatures expose generic touch controls and counted state without announcing an unknown total. Decorative Mibbles are fully hidden and never marked as mathematical. Position, silhouette, and pattern supplement colour.
 
-Ambient Mibbles and mathematical Mibbles are separate roles. Ambient groups disappear in assessments and count-sensitive scenes; the Empty Clearing has none. Mathematical actors preserve identity across conservation, part movement, and group combination. See [WORLD-LESSONS.md](./WORLD-LESSONS.md).
+Ambient Mibbles and mathematical Mibbles are separate roles. The overworld uses only three decorative raster Mibbles from the art pack. Ambient groups disappear in assessments and count-sensitive scenes; the Empty Clearing has none. Mathematical actors preserve identity across conservation, part movement, and group combination. See [WORLD-LESSONS.md](./WORLD-LESSONS.md).
 
 ## Orli
 

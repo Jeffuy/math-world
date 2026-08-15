@@ -3,9 +3,7 @@
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Mascot } from "@/components/mascot/mascot";
-import { MathCreature } from "@/components/world/math-creature";
-import { WorldCharacter } from "@/components/world/world-character";
+import { WorldAmbientActor, WorldPipArt } from "@/components/world/world-art";
 import { WorldLandscape } from "@/components/world/world-landscape";
 import { seedSkills } from "@/learning/curriculum/seed";
 import type { LearnerProgress } from "@/learning/domain/types";
@@ -15,7 +13,7 @@ import { selectNextActivity } from "@/learning/sessions/select-next-skill";
 import { createGuestProgress, loadGuestProgress } from "@/learning/storage/guest-progress";
 import { countingWilds } from "@/learning/worlds/counting-wilds";
 import { loadWorldPosition, saveWorldPosition } from "@/learning/worlds/position";
-import type { WorldPath, WorldStageView } from "@/learning/worlds/types";
+import type { WorldPath, WorldPoint, WorldStageView } from "@/learning/worlds/types";
 import {
   buildWorldPaths,
   buildWorldStageViews,
@@ -246,28 +244,20 @@ export function WorldMap() {
           >
             <div className="world-map-canvas" style={{ width: countingWilds.bounds.width, height: countingWilds.bounds.height }}>
               <WorldLandscape definition={countingWilds} />
-              <WorldPaths highlightedFromStageId={returnedStageId} paths={paths} previouslyOpenStageIds={previouslyOpenStageIds} views={stageViews} />
-              {countingWilds.regions.map((region) => (
-                <div className={`world-region-label region-${region.tone}`} key={region.id} style={{ left: region.x + 18, top: region.y + 18 }}>
-                  <strong>{region.name}</strong><span>{region.description}</span>
-                </div>
-              ))}
-              {countingWilds.landmarks.map((landmark) => (
-                <span className={`world-landmark-label landmark-${landmark.kind}`} key={landmark.id} style={{ left: landmark.x, top: landmark.y }}>{landmark.label}</span>
-              ))}
+              <GeographicRoutes highlightedFromStageId={returnedStageId} paths={paths} previouslyOpenStageIds={previouslyOpenStageIds} views={stageViews} />
 
-              <div className="world-creature world-creature-one" aria-hidden="true"><MathCreature decorative expression="happy" size="small" variant="meadow" /></div>
-              <div className="world-creature world-creature-two" aria-hidden="true"><MathCreature decorative expression="curious" size="small" variant="leaf" /></div>
-              <div className="world-creature world-creature-three" aria-hidden="true"><MathCreature decorative expression="sleepy" size="small" variant="cave" /></div>
-              <div className="world-creature world-creature-four" aria-hidden="true"><MathCreature decorative expression="calm" size="small" variant="courier" /></div>
-              <div className="world-support world-support-orli"><WorldCharacter character="orli" /></div>
-              <div className="world-support world-support-kivi"><WorldCharacter character="kivi" /></div>
+              <div className="world-ambient world-ambient-meadow"><WorldAmbientActor actor="mibble-meadow" /></div>
+              <div className="world-ambient world-ambient-village"><WorldAmbientActor actor="mibble-village" /></div>
+              <div className="world-ambient world-ambient-cave"><WorldAmbientActor actor="mibble-cave" /></div>
+              <div className="world-ambient world-ambient-archivist"><WorldAmbientActor actor="archivist" /></div>
+              <div className="world-ambient world-ambient-splitter"><WorldAmbientActor actor="splitter" /></div>
 
               {stageViews.map((view) => (
                 <button
                   aria-label={`${view.lesson?.title ?? view.skill.title}. ${worldStageStatusLabel(view.progressState)}. ${topologyLabel(view)}`}
                   aria-pressed={selectedStageId === view.stage.id}
-                  className={`world-stage-node topology-${view.topology} progress-${view.progressState} ${view.recommended ? "stage-recommended" : ""}`}
+                  aria-current={currentStageId === view.stage.id ? "location" : undefined}
+                  className={`world-stage-node topology-${view.topology} progress-${view.progressState} ${view.recommended ? "stage-recommended" : ""} ${currentStageId === view.stage.id ? "stage-current" : ""}`}
                   id={`world-stage-${view.stage.id}`}
                   key={view.stage.id}
                   onClick={() => selectStage(view)}
@@ -280,8 +270,8 @@ export function WorldMap() {
                   style={{ left: view.stage.x, top: view.stage.y }}
                   type="button"
                 >
-                  <span className="stage-rune"><span aria-hidden="true">{stageGlyph(view)}</span></span>
-                  <span className="stage-node-label">{view.lesson?.title ?? view.skill.title}</span>
+                  <span className="stage-rune"><span aria-hidden="true" className="stage-topology-glyph">{stageGlyph(view)}</span></span>
+                  <span aria-hidden="true" className="stage-node-label">{view.lesson?.title ?? view.skill.title}</span>
                   {view.recommended && <span className="stage-recommended-label">Next</span>}
                   <span className="stage-progress-mark" aria-hidden="true">{progressGlyph(view.progressState)}</span>
                 </button>
@@ -289,23 +279,21 @@ export function WorldMap() {
 
               <motion.div
                 animate={pipRoute && pendingStageId ? {
-                  left: pipRoute.map((point) => point.x - 26),
-                  top: pipRoute.map((point) => point.y - 68),
-                } : { left: currentStage.x - 26, top: currentStage.y - 68 }}
+                  left: pipRoute.map((point) => point.x),
+                  top: pipRoute.map((point) => point.y - 36),
+                } : { left: currentStage.x, top: currentStage.y - 36 }}
+                aria-label={`Pip at ${viewById.get(currentStageId)?.stage.landmark ?? "the current stage"}`}
                 className={`world-pip ${celebrating ? "world-pip-celebrating" : ""}`}
                 initial={false}
                 onAnimationComplete={finishPipMove}
+                role="img"
                 transition={reduceMotion ? { duration: 0 } : pipRoute
                   ? { duration: Math.min(.45 + pipRoute.length * .16, 1.25), ease: "easeInOut" }
                   : { type: "spring", stiffness: 145, damping: 22, mass: .65 }}
               >
-                <Mascot expression={celebrating ? "celebrating" : pendingStageId ? "walking" : "curious"} explorer size="small" />
+                <WorldPipArt pose={celebrating ? "happy" : pendingStageId ? "walking" : "idle"} />
                 <span>Pip</span>
               </motion.div>
-
-              <div className="world-future-exit" style={{ left: countingWilds.futureExit.x, top: countingWilds.futureExit.y }}>
-                <span aria-hidden="true">⌁</span><strong>{countingWilds.futureExit.label}</strong>
-              </div>
             </div>
           </div>
         </section>
@@ -320,7 +308,7 @@ export function WorldMap() {
   );
 }
 
-function WorldPaths({
+function GeographicRoutes({
   highlightedFromStageId,
   paths,
   previouslyOpenStageIds,
@@ -333,18 +321,19 @@ function WorldPaths({
 }) {
   const stageById = new Map(views.map((view) => [view.stage.id, view.stage]));
   return (
-    <svg aria-hidden="true" className="world-path-layer" viewBox={`0 0 ${countingWilds.bounds.width} ${countingWilds.bounds.height}`}>
+    <svg aria-hidden="true" className="world-route-layer" viewBox={`0 0 ${countingWilds.bounds.width} ${countingWilds.bounds.height}`}>
       {paths.map((path) => {
         const from = stageById.get(path.fromStageId);
         const to = stageById.get(path.toStageId);
         if (!from || !to) return null;
-        const d = pathData(from.x, from.y, to.x, to.y, path.bend.dx, path.bend.dy);
+        const d = geographicPath([{ x: from.x, y: from.y }, ...path.waypoints, { x: to.x, y: to.y }]);
         const state = worldPathState(path, views);
         const newlyOpen = worldPathWasNewlyOpened(path, views, highlightedFromStageId, previouslyOpenStageIds);
         return (
-          <g className={`world-path path-${path.style} path-${state} ${newlyOpen ? "path-newly-open" : ""}`} key={path.id}>
-            <path className="world-path-outline" d={d} />
-            <path className="world-path-road" d={d} />
+          <g className={`world-route route-${path.style} route-${state} ${newlyOpen ? "route-newly-open" : ""}`} key={path.id}>
+            <path className="world-route-shadow" d={d} />
+            <path className="world-route-earth" d={d} />
+            <path className="world-route-detail" d={d} />
           </g>
         );
       })}
@@ -368,16 +357,14 @@ function StagePanel({
   return (
     <aside aria-labelledby="stage-panel-title" aria-modal="false" className="world-stage-panel" role="dialog">
       <button aria-label="Close stage details" className="stage-panel-close" onClick={onClose} type="button">×</button>
-      <p className="stage-panel-landmark">{view.stage.landmark}</p>
+      <p className="stage-panel-landmark">Stage details</p>
       <h2 id="stage-panel-title">{view.lesson?.title ?? view.skill.title}</h2>
       <p>{view.stage.description}</p>
-      <dl className="stage-panel-status">
-        <div><dt>Status</dt><dd>{worldStageStatusLabel(view.progressState)}</dd></div>
-        <div><dt>Stage stone</dt><dd>{topologyLabel(view)}</dd></div>
-      </dl>
-      {outgoing.length > 0 && (
-        <div className="stage-panel-paths"><strong>Paths ahead</strong><ul>{outgoing.map((next) => <li key={next.stage.id}>{next.lesson?.title ?? next.skill.title}</li>)}</ul></div>
-      )}
+      <dl className="stage-panel-status"><div><dt>State</dt><dd>{worldStageStatusLabel(view.progressState)}</dd></div></dl>
+      <div className="stage-panel-paths"><strong>What it unlocks</strong>{outgoing.length > 0
+        ? <ul>{outgoing.map((next) => <li key={next.stage.id}>{next.lesson?.title ?? next.skill.title}</li>)}</ul>
+        : <p>This is the current trail end.</p>}
+      </div>
       {view.progressState === "locked" && incoming.length > 0 && (
         <div className="stage-panel-lock"><strong>Open this path first</strong><ul>{incoming.map((previous) => <li key={previous.stage.id}>{previous.lesson?.title ?? previous.skill.title}</li>)}</ul></div>
       )}
@@ -423,10 +410,10 @@ function topologyLabel(view: WorldStageView): string {
 }
 
 function stageGlyph(view: WorldStageView): string {
-  if (view.topology === "branching") return "✣";
-  if (view.topology === "single-route") return "◆";
+  if (view.topology === "branching") return "Y";
+  if (view.topology === "single-route") return "↑";
   if (view.topology === "future") return "◇";
-  return "◎";
+  return "●";
 }
 
 function progressGlyph(state: WorldStageView["progressState"]): string {
@@ -438,10 +425,17 @@ function progressGlyph(state: WorldStageView["progressState"]): string {
   return "";
 }
 
-function pathData(fromX: number, fromY: number, toX: number, toY: number, dx: number, dy: number): string {
-  const middleX = (fromX + toX) / 2 + dx;
-  const middleY = (fromY + toY) / 2 + dy;
-  return `M ${fromX} ${fromY} Q ${middleX} ${middleY} ${toX} ${toY}`;
+function geographicPath(points: WorldPoint[]): string {
+  if (points.length < 2) return "";
+  if (points.length === 2) return `M ${points[0]!.x} ${points[0]!.y} L ${points[1]!.x} ${points[1]!.y}`;
+  let path = `M ${points[0]!.x} ${points[0]!.y}`;
+  for (let index = 1; index < points.length - 1; index += 1) {
+    const point = points[index]!;
+    const next = points[index + 1]!;
+    path += ` Q ${point.x} ${point.y} ${(point.x + next.x) / 2} ${(point.y + next.y) / 2}`;
+  }
+  const last = points.at(-1)!;
+  return `${path} L ${last.x} ${last.y}`;
 }
 
 function buildPipRoute(
@@ -486,14 +480,7 @@ function buildPipRoute(
     const path = paths.find((candidate) =>
       (candidate.fromStageId === from.id && candidate.toStageId === to.id) ||
       (candidate.fromStageId === to.id && candidate.toStageId === from.id));
-    if (path) {
-      const controlX = (from.x + to.x) / 2 + path.bend.dx;
-      const controlY = (from.y + to.y) / 2 + path.bend.dy;
-      points.push({
-        x: .25 * from.x + .5 * controlX + .25 * to.x,
-        y: .25 * from.y + .5 * controlY + .25 * to.y,
-      });
-    }
+    if (path) points.push(...(path.fromStageId === from.id ? path.waypoints : [...path.waypoints].reverse()));
     points.push({ x: to.x, y: to.y });
   }
   return points;
