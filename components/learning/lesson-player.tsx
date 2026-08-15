@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LessonInteraction } from "@/components/learning/lesson-interactions";
 import { FoundationPlacement } from "@/components/learning/foundation-placement";
@@ -41,6 +42,8 @@ import {
   saveGuestProgress,
 } from "@/learning/storage/guest-progress";
 import { beginFoundationPlacement } from "@/learning/placement/foundation-placement";
+import { countingWilds } from "@/learning/worlds/counting-wilds";
+import { worldLessonActivity } from "@/learning/worlds/world-graph";
 
 const initialProgress = createGuestProgress(new Date(0));
 const initialActivity = selectNextActivity(
@@ -105,9 +108,50 @@ export function LessonPlayer() {
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       const loaded = loadGuestProgress(window.localStorage);
-      setProgress(loaded);
+      const requestedLessonId = new URL(window.location.href).searchParams.get("lesson");
+      let preparedProgress = loaded;
+      const requestedWorldActivity = requestedLessonId
+        ? worldLessonActivity(
+            requestedLessonId,
+            countingWilds,
+            seedSkills,
+            seedLessons,
+            loaded,
+            new Date(),
+          )
+        : null;
+      const requestedLesson = requestedLessonId ? seedLessonById.get(requestedLessonId) : undefined;
+      const requestedSkillState = requestedLesson
+        ? loaded.skillStates[requestedLesson.skillId]
+        : undefined;
+      const requestedSession = requestedLessonId
+        ? loaded.lessonSessions[requestedLessonId]
+        : undefined;
+      if (
+        requestedWorldActivity?.kind === "explore" &&
+        requestedLesson &&
+        requestedSession &&
+        requestedSession.currentStepIndex >= requestedLesson.steps.length &&
+        requestedSkillState &&
+        ["proficient", "mastered"].includes(requestedSkillState.status)
+      ) {
+        preparedProgress = restartLessonJourney(
+          loaded,
+          requestedLesson.id,
+          requestedLesson.initialSeed,
+        );
+        saveGuestProgress(window.localStorage, preparedProgress);
+      }
+      const recommended = selectNextActivity(seedSkills, seedLessons, preparedProgress, new Date());
+      const worldActivity = requestedWorldActivity?.kind === "explore" &&
+        requestedSkillState?.status === "learning" &&
+        recommended?.skillId === requestedWorldActivity.skillId
+        ? recommended
+        : requestedWorldActivity;
+      setProgress(preparedProgress);
       setActivity(
-        selectNextActivity(seedSkills, seedLessons, loaded, new Date()) ??
+        worldActivity ??
+          recommended ??
           initialActivity,
       );
     });
@@ -401,6 +445,7 @@ export function LessonPlayer() {
                 key={`${lesson.id}-complete`}
                 nextActivity={recommendedNow}
                 onContinue={continueAfterJourney}
+                skillId={skill.id}
                 status={visibleStatus}
               />
             ) : step ? (
@@ -495,10 +540,12 @@ export function LessonPlayer() {
 function JourneyComplete({
   nextActivity,
   onContinue,
+  skillId,
   status,
 }: {
   nextActivity: LearningActivity | null;
   onContinue: () => void;
+  skillId: string;
   status: string;
 }) {
   const proficient = status === "proficient" || status === "review-due";
@@ -508,11 +555,16 @@ function JourneyComplete({
       <p className="exercise-overline">{proficient ? "Ready for now" : "Understanding is growing"}</p>
       <h2 id="lesson-step-heading">{proficient ? "You can use this idea today." : "This idea is taking shape."}</h2>
       <p>{proficient ? "A later review will check whether it stayed with you." : "Mathworld will choose the most useful next practice or earlier idea."}</p>
-      {nextActivity && (
-        <button className="button button-primary" onClick={onContinue} type="button">
-          {nextActionLabel(nextActivity)} <span aria-hidden="true">→</span>
-        </button>
-      )}
+      <div className="lesson-complete-actions">
+        <Link className="button button-primary" href={`/world?return=${skillId}`}>
+          Back to the world <span aria-hidden="true">→</span>
+        </Link>
+        {nextActivity && (
+          <button className="button button-quiet" onClick={onContinue} type="button">
+            {nextActionLabel(nextActivity)}
+          </button>
+        )}
+      </div>
     </motion.div>
   );
 }

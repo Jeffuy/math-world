@@ -63,6 +63,18 @@ test("the curriculum atlas renders truthful roadmap status without an authentica
   assert.doesNotMatch(html, /sign in|create account|password/i);
 });
 
+test("the first learning world renders its graph-aware map without an authentication gate", async () => {
+  const response = await fetch(`${baseUrl}/world`);
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(html, /The Counting Wilds/);
+  assert.match(html, /Arrival Meadow/);
+  assert.match(html, /Map view/);
+  assert.match(html, /List view/);
+  assert.match(html, /16.*playable stages/);
+  assert.doesNotMatch(html, /sign in|create account|password/i);
+});
+
 async function availablePort() {
   return new Promise((resolvePort, reject) => {
     const server = createServer();

@@ -4,7 +4,7 @@
 
 Mathworld is a conventional Next.js 16 App Router application using React, strict TypeScript, Tailwind CSS, Motion, and KaTeX. It runs locally with `next dev`, `next build`, and `next start`. No compatibility layer, Worker runtime, hosting adapter, cloud account, API key, or external service is required.
 
-The landing route remains server-rendered except for one isolated, state-only quantity discovery; it imports neither the lesson engine nor learner persistence. `/learn` owns the client boundary required for guided learning and device-local persistence. Motion is limited to step transitions; the mathematical interactions remain understandable without it.
+The landing route remains server-rendered except for one isolated, state-only quantity discovery; it imports neither the lesson engine nor learner persistence. `/world` owns a client boundary for the graph-aware map, device-local progress display, camera, and Pip movement. `/learn` owns the separate client boundary required for guided learning and device-local persistence. Motion is used for step transitions and brief map travel; neither mathematics nor map state depends on it.
 
 ## Boundaries
 
@@ -22,11 +22,13 @@ learning/sessions        step cursor and exercise-instance lifecycle
 learning/storage         guest parsing, migration, and persistence adapter
 learning/progress        bounded effort XP and rewards
 learning/math            deterministic math utilities
+learning/worlds          world definitions, graph-derived map state, and cosmetic position
 
 components/learning      generic lesson engine and reusable interactions
 components/progress      progress presentation
 components/math          notation presentation
 components/mascot        replaceable pedagogical guide
+components/world         world map, original landscape, creatures, and supporting cast
 app/                     App Router routes, metadata, and composition
 ```
 
@@ -34,17 +36,19 @@ Dependencies point from presentation into learning modules, never the reverse. D
 
 ## Data flow
 
-1. `/learn` selects one next activity: due review, blocking foundation, active journey, or ready new concept. The lesson library is secondary exploration.
-2. The client loads and validates schema-versioned guest progress.
-3. The stored lesson cursor selects a teaching step, consolidation step, or review step; an assessed step uses the stored deterministic seed.
-4. The generic interaction renderer presents the step's purpose, representation, support profile, teaching display, and response control.
-5. React collects a typed learner response. Presentation-agnostic validation returns correctness, structured normalisation, targeted feedback, and an optional misconception ID.
-6. The session domain rejects stale or completed exercise replays.
-7. XP is bounded per exercise; mastery accepts evidence only when prerequisites and transfer-profile rules are satisfied.
-8. The completed step and next seed are persisted before the next step is shown.
-9. Direct immediate evidence may establish proficiency and schedule review; teaching completion or supporting recognition alone cannot.
-10. Missing evidence selects a focused consolidation step without resetting the teaching journey. Only a due delayed review can establish retained mastery.
-11. The UI looks up targeted remediation and renders the result without deciding correctness or evidence weight.
+1. `/world` loads validated guest progress, derives its edges and stage states from the active graph, and recommends the same next skill as guided learning.
+2. Selecting an open stage moves Pip, saves only the cosmetic position, and links to `/learn` with a requested lesson. `/learn` validates that the lesson is open or previously started before honouring the request.
+3. `/learn` otherwise selects one next activity: due review, blocking foundation, active journey, or ready new concept. The lesson library is secondary exploration.
+4. The client loads and validates schema-versioned guest progress.
+5. The stored lesson cursor selects a teaching step, consolidation step, or review step; an assessed step uses the stored deterministic seed.
+6. The generic interaction renderer presents the step's purpose, representation, support profile, teaching display, and response control.
+7. React collects a typed learner response. Presentation-agnostic validation returns correctness, structured normalisation, targeted feedback, and an optional misconception ID.
+8. The session domain rejects stale or completed exercise replays.
+9. XP is bounded per exercise; mastery accepts evidence only when prerequisites and transfer-profile rules are satisfied.
+10. The completed step and next seed are persisted before the next step is shown.
+11. Direct immediate evidence may establish proficiency and schedule review; teaching completion or supporting recognition alone cannot.
+12. Missing evidence selects a focused consolidation step without resetting the teaching journey. Only a due delayed review can establish retained mastery.
+13. The UI looks up targeted remediation and renders the result without deciding correctness or evidence weight.
 
 The `/curriculum` route is a separate client boundary that imports the complete static catalog only on that route. It searches locally and initially renders bounded result pages. The landing route and `/learn` import neither catalog data nor the curriculum browser, so the roadmap does not inflate the lesson runtime or first page.
 
@@ -61,6 +65,8 @@ Interaction kinds are a deliberately small renderer vocabulary: explanation, wor
 Guest progress schema version 5 adds discriminated learner responses and evidence quality to explicit proficiency, retained-mastery, lesson-cursor, and evidence metadata. Runtime validators distrust parsed storage and migrate valid version-one through version-four records conservatively. Temporary input and manipulation state is not persisted; completed attempts and the deterministic exercise cursor are sufficient for safe resumption. Storage accepts a narrow `Storage` interface so migration and fallback remain testable without a browser.
 
 Schema version 5 also normalizes optional placement state and a proficiency source (`learning` or `placement`) without invalidating earlier version-five guest data. Placement records passed, failed, and not-testable outcomes independently. It scans released lessons in topological order, presents only skills whose prerequisites passed or already exist in saved progress, and continues across other branches after a failure. Placement attempts use direct typed responses, award no XP, and schedule review through mastery domain rules rather than UI shortcuts.
+
+Pip's last stage uses the separate `mathworld.world.counting-wilds.position` key. It is validated against the world definition and never enters schema-versioned learner progress, mastery, placement, or lesson selection.
 
 `number-line-placement` stores a mathematical value plus minimum, maximum, target, and step. Its presentation state begins as `null`; pointer, keyboard, Home/End, or move-button interaction establishes the first mathematical value before Check becomes available. Discrete-position validation, clamping, correctness, and misconception diagnosis stay in `learning/exercises/` and never depend on pixels or the DOM.
 

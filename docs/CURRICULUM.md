@@ -58,6 +58,8 @@ The three counting foundations are parallel roots; none is fabricated as a prere
 
 React may interpret interaction kinds and display representations. It must not contain skill-specific answers, number-generation rules, misconception diagnosis, or mastery weights.
 
+`learning/worlds/` is a presentation mapping over the teachable skill graph. World coordinates and landmarks do not create prerequisites. Paths, lock state, and yellow/red branching meaning are derived from active graph edges and validated against released lessons. See [WORLD-DESIGN.md](./WORLD-DESIGN.md).
+
 Every available active skill has exactly one primary catalog skill node, and every released lesson maps through that node. Available skill nodes require real implementations and authored descriptions. Coming-soon skills require authored intent but no implementation IDs. Planned browsing topics may remain title-only rather than receiving synthetic filler. See [LESSON-AUTHORING.md](./LESSON-AUTHORING.md).
 
 ## Adding content

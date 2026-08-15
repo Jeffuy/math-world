@@ -1,0 +1,67 @@
+# World design
+
+## Purpose
+
+Mathworld worlds turn the teachable skill graph into explorable geography. They are a navigation and orientation layer around the existing lesson, placement, progress, and mastery systems. A world may make a dependency memorable, but it does not teach, validate, unlock, or award anything by itself.
+
+World One is **The Counting Wilds**. It contains the 16 currently released foundation journeys and only three nearby future landmarks. Its regions are Arrival Meadow, Counting Grove, Symbol Village, Comparison Crossing, The Number Trail, Splitstone Caverns, and First Operation Clearing. They form one continuous map rather than separate pages.
+
+## Sources of truth
+
+The responsibilities are deliberately separate:
+
+- `learning/curriculum/seed.ts` owns mathematical prerequisites, availability, and graph edges.
+- `learning/worlds/counting-wilds.ts` owns coordinates, regions, landmarks, decorative path bends, and near-future presentation.
+- `learning/worlds/world-graph.ts` joins the two. It derives paths, topology, lock state, replay state, recommendation, and learner-facing stage state.
+- `learning/storage/guest-progress.ts` remains the only owner of learning progress.
+- `learning/worlds/position.ts` stores Pip's last stage separately as cosmetic device state.
+
+Coordinates never encode prerequisites. Path bends may style a real graph edge but cannot create one. If the skill graph changes, validation must fail until the map truthfully represents the changed released frontier.
+
+## Stage stones
+
+Stone colour describes graph topology only:
+
+- **Yellow**: the represented stage has exactly one outgoing world edge.
+- **Red**: the represented stage has more than one outgoing world edge.
+- **Mint round stone**: the current represented trail ends here.
+- **Dashed grey stone**: a limited, non-playable future landmark.
+
+Progress is a separate layer. Available stones are clear; the recommended stone has a labelled soft ring; learning has a dot; proficient has a check; review due has a moon-like marker; mastered has a radiant mark; and locked stones and paths are desaturated. Text labels and accessible names state both meanings, so neither colour system has to carry meaning alone.
+
+## Unlocking and replay
+
+The same prerequisite predicate used by guided learning determines whether a new stage is ready. A normal link to `/learn?lesson=...&from=world` is emitted only for a replayable stage. `/learn` independently validates that request before honouring it, so manually typing a locked lesson URL cannot bypass the graph.
+
+Once a lesson has legitimately started or its skill has a non-new state, its stage remains replayable even if another branch later needs repair. Replay uses the existing exploration and exercise-session rules. The world does not change XP caps, evidence acceptance, guided selection, review scheduling, or lesson cursors.
+
+## Geography and graph reading
+
+The authored layout makes divergence and convergence visible. Parallel counting roots gather at How-Many Bridge. Numeral recognition and cardinality converge on naming and zero. Comparison and meaningful numeral connections converge before number order. Part-whole paths branch through equivalent decompositions, number bonds, equality, and addition. The Number Trail and Balance Gate are landmarks for number-line intuition and equality; the Empty Clearing represents zero without treating emptiness as absence of mathematics.
+
+Path style follows geography—trail, bridge, rune path, stepping stones, or cavern tunnel—while every connection still comes from a real prerequisite edge. Locked routes remain visible under mist so the immediate frontier is understandable.
+
+## Interaction and camera
+
+Pip is the learner's physical position on the map. Choosing an open stone moves Pip quickly to its coordinates, follows with a bounded scrolling camera, and opens the stage panel after arrival. Reduced motion moves immediately. Returning from a lesson selects the completed stage and gives Pip a short celebration.
+
+Desktop supports click, scroll/pan, a Center Pip action, Escape to close the panel, visible focus, and arrow-key movement between spatially appropriate connected stages. Touch uses large stones and direct map panning; precise dragging is not required. Pip's saved location is convenience, never evidence.
+
+The compact panel names the stage, status, stone meaning, paths ahead, and any earlier stages needed. It uses natural language and avoids implementation terms.
+
+## Accessibility
+
+Every stage is a native button with a combined title, progress state, and topology name. The list view provides the same stages and actions without requiring spatial interpretation. Graph meaning is repeated with shape, text, icons, line treatment, and accessible labels rather than colour alone. Targets remain at least 44 CSS pixels, keyboard focus is visible, decorative illustration is hidden from assistive technology, and mathematical creature groups expose one quantity label instead of many noisy child labels.
+
+`prefers-reduced-motion` disables water, fog, creature, path, recommendation, and celebration animation. Motion components also use `useReducedMotion`, so the interface never depends on animation to reveal state.
+
+## Art direction and originality
+
+The landscape, rune stones, paths, Pip explorer details, Mibbles, Orli, and Kivi are original SVG and CSS forms built from Mathworld's paper, ink, coral, mint, and yellow language. The world uses illustrated-adventure conventions—geography, routes, landmarks, and an avatar—but no external game assets, copied layouts, proprietary characters, tile sets, music, sound effects, or retro imitation.
+
+The illustration stays behind the interactive information. Stage stones, names, and paths must remain more legible than decorative terrain.
+
+## Extending worlds
+
+A future world should add another validated `WorldDefinition` and may add its own landscape component. It must reuse the shared world types and graph-derived selectors rather than duplicating prerequisite logic. A future exit may hint at a small adjacent frontier; worlds must never render the whole curriculum atlas or imply that planned catalog entries are playable.
+

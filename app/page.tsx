@@ -43,8 +43,8 @@ export default function Home() {
               then checks that you can use them now and remember them later.
             </p>
             <div className="hero-actions">
-              <Link className="button button-primary" href="/learn">
-                Start with a tiny idea <span aria-hidden="true">→</span>
+              <Link className="button button-primary" href="/world">
+                Enter The Counting Wilds <span aria-hidden="true">→</span>
               </Link>
               <a className="text-link" href="#how-it-works">See how learning works</a>
             </div>
@@ -119,7 +119,7 @@ export default function Home() {
             <p className="section-kicker">Your next useful idea is ready</p>
             <h2>Follow a path shaped by<br />what you <em>understand.</em></h2>
           </div>
-          <Link className="button button-dark" href="/learn">Start learning <span aria-hidden="true">→</span></Link>
+          <Link className="button button-dark" href="/world">Open the world <span aria-hidden="true">→</span></Link>
         </section>
       </main>
       <footer className="site-footer section-wrap">

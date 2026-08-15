@@ -3,6 +3,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import test from "node:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { CreatureGroup, CreatureMathDemo } from "@/components/world/math-creature";
 import { arePrerequisitesMet, validateCurriculum } from "@/learning/curriculum/graph";
 import { curriculumBranches, curriculumCatalog } from "@/learning/catalog";
 import { searchCurriculum } from "@/learning/catalog/search";
@@ -84,6 +86,19 @@ import {
   loadGuestProgress,
   saveGuestProgress,
 } from "@/learning/storage/guest-progress";
+import { countingWilds } from "@/learning/worlds/counting-wilds";
+import {
+  loadWorldPosition,
+  saveWorldPosition,
+  WORLD_POSITION_KEY,
+} from "@/learning/worlds/position";
+import {
+  buildWorldPaths,
+  buildWorldStageViews,
+  validateWorldDefinition,
+  worldLessonActivity,
+  worldStageTopology,
+} from "@/learning/worlds/world-graph";
 
 const subitizingLesson = seedLessonById.get("lesson-see-small-quantities")!;
 const subitizingSkill = seedSkillById.get(subitizingLesson.skillId)!;
@@ -1424,4 +1439,177 @@ test("version-one data migrates and malformed data falls back safely", () => {
   const fallback = loadGuestProgress(storage, fixedNow);
   assert.equal(fallback.totalXp, 0);
   assert.equal(fallback.updatedAt, fixedNow.toISOString());
+});
+
+test("The Counting Wilds maps every current lesson to a valid unique graph stage", () => {
+  assert.deepEqual(validateWorldDefinition(countingWilds, seedSkills, seedLessons), {
+    isValid: true,
+    errors: [],
+  });
+  const playable = countingWilds.stages.filter((stage) => stage.kind === "playable");
+  const releasedLessonIds = seedLessons
+    .filter((lesson) => seedSkillById.get(lesson.skillId)?.releaseStatus === "available")
+    .map((lesson) => lesson.id)
+    .sort();
+  assert.equal(playable.length, 16);
+  assert.deepEqual(playable.map((stage) => stage.lessonId).sort(), releasedLessonIds);
+  assert.equal(new Set(playable.map((stage) => stage.skillId)).size, playable.length);
+  assert.equal(countingWilds.stages.filter((stage) => stage.kind === "future").length, 3);
+});
+
+test("world stones derive yellow, red, terminal, and future topology from graph edges", () => {
+  const paths = buildWorldPaths(countingWilds, seedSkills);
+  for (const stage of countingWilds.stages) {
+    const outgoing = paths.filter((path) => path.fromStageId === stage.id).length;
+    const topology = worldStageTopology(stage, paths);
+    if (stage.kind === "future") assert.equal(topology, "future");
+    else if (outgoing === 0) assert.equal(topology, "terminal");
+    else if (outgoing === 1) assert.equal(topology, "single-route");
+    else assert.equal(topology, "branching");
+  }
+  assert.equal(worldStageTopology(countingWilds.stages.find((stage) => stage.id === "stage-cardinality")!, paths), "branching");
+  assert.equal(worldStageTopology(countingWilds.stages.find((stage) => stage.id === "stage-see-small")!, paths), "single-route");
+});
+
+test("fresh map progress opens graph roots, locks convergences, and keeps the frontier visible", () => {
+  const progress = createGuestProgress(new Date("2026-08-12T00:00:00.000Z"));
+  const views = buildWorldStageViews({
+    definition: countingWilds,
+    skills: seedSkills,
+    lessons: seedLessons,
+    progress,
+    recommendedSkillId: subitizingSkill.id,
+  });
+  const bySkill = new Map(views.map((view) => [view.skill.id, view]));
+  assert.equal(bySkill.get(subitizingSkill.id)?.progressState, "available");
+  assert.equal(bySkill.get(subitizingSkill.id)?.recommended, true);
+  assert.equal(bySkill.get("skill-cardinality")?.progressState, "locked");
+  assert.equal(bySkill.get("skill-cardinality")?.replayable, false);
+  assert.equal(bySkill.get("skill-missing-parts")?.progressState, "coming-soon");
+});
+
+test("an opened world stage stays replayable and a locked lesson cannot be entered by URL", () => {
+  const cardinality = seedSkillById.get("skill-cardinality")!;
+  const cardinalityLesson = seedLessonById.get("lesson-cardinality-lab")!;
+  const startedState = {
+    ...createInitialSkillState(cardinality.id),
+    status: "learning" as const,
+    totalAttempts: 1,
+  };
+  const progress: LearnerProgress = {
+    ...createGuestProgress(),
+    skillStates: { [cardinality.id]: startedState },
+  };
+  const startedActivity = worldLessonActivity(
+    cardinalityLesson.id,
+    countingWilds,
+    seedSkills,
+    seedLessons,
+    progress,
+  );
+  assert.equal(startedActivity?.kind, "explore");
+  assert.equal(startedActivity?.lessonId, cardinalityLesson.id);
+  assert.equal(
+    worldLessonActivity(cardinalityLesson.id, countingWilds, seedSkills, seedLessons, createGuestProgress()),
+    null,
+  );
+});
+
+test("placement proficiency is reflected on the world and remains replayable", () => {
+  const placedState = {
+    ...createProficientState(subitizingSkill.id, "2026-08-20T00:00:00.000Z"),
+    proficiencySource: "placement" as const,
+  };
+  const progress: LearnerProgress = {
+    ...createGuestProgress(),
+    skillStates: { [subitizingSkill.id]: placedState },
+  };
+  const view = buildWorldStageViews({
+    definition: countingWilds,
+    skills: seedSkills,
+    lessons: seedLessons,
+    progress,
+    now: new Date("2026-08-13T00:00:00.000Z"),
+  }).find((candidate) => candidate.skill.id === subitizingSkill.id)!;
+  assert.equal(view.progressState, "proficient");
+  assert.equal(view.replayable, true);
+  assert.equal(
+    worldLessonActivity(subitizingLesson.id, countingWilds, seedSkills, seedLessons, progress)?.kind,
+    "explore",
+  );
+});
+
+test("review-due and mastered evidence keep distinct world progress treatments", () => {
+  const dueState = createProficientState(subitizingSkill.id, "2026-08-13T00:00:00.000Z");
+  const masteredState: SkillState = {
+    ...dueState,
+    masteryScore: 1,
+    status: "mastered",
+    reviewDueAt: null,
+    masteredAt: "2026-08-15T00:00:00.000Z",
+  };
+  function worldStateFor(state: SkillState, now: Date) {
+    return buildWorldStageViews({
+      definition: countingWilds,
+      skills: seedSkills,
+      lessons: seedLessons,
+      progress: { ...createGuestProgress(), skillStates: { [subitizingSkill.id]: state } },
+      now,
+    }).find((view) => view.skill.id === subitizingSkill.id)!;
+  }
+  const reviewDue = worldStateFor(dueState, new Date("2026-08-14T00:00:00.000Z"));
+  const mastered = worldStateFor(masteredState, new Date("2026-08-16T00:00:00.000Z"));
+  assert.equal(reviewDue.progressState, "review-due");
+  assert.equal(reviewDue.replayable, true);
+  assert.equal(mastered.progressState, "mastered");
+  assert.equal(mastered.replayable, true);
+  const dueProgress: LearnerProgress = {
+    ...createGuestProgress(),
+    skillStates: { [subitizingSkill.id]: dueState },
+  };
+  assert.equal(
+    worldLessonActivity(
+      subitizingLesson.id,
+      countingWilds,
+      seedSkills,
+      seedLessons,
+      dueProgress,
+      new Date("2026-08-14T00:00:00.000Z"),
+    )?.kind,
+    "delayed-review",
+  );
+});
+
+test("Pip's cosmetic world position persists separately and rejects unknown stages", () => {
+  const { memory, storage } = createMemoryStorage();
+  saveWorldPosition(storage, "stage-zero", countingWilds);
+  assert.equal(loadWorldPosition(storage, countingWilds), "stage-zero");
+  assert.equal(memory.get(WORLD_POSITION_KEY), "stage-zero");
+  saveWorldPosition(storage, "missing-stage", countingWilds);
+  assert.equal(loadWorldPosition(storage, countingWilds), "stage-zero");
+  memory.set(WORLD_POSITION_KEY, "missing-stage");
+  assert.equal(loadWorldPosition(storage, countingWilds), null);
+  assert.equal(memory.has(GUEST_PROGRESS_KEY), false);
+});
+
+test("Mibble groups render exact, bounded mathematical collections with accessible group labels", () => {
+  const seven = renderToStaticMarkup(CreatureGroup({ count: 7, label: "Seven Mibbles" }));
+  assert.equal((seven.match(/data-math-creature="true"/g) ?? []).length, 7);
+  assert.match(seven, /aria-label="Seven Mibbles"/);
+  const bounded = renderToStaticMarkup(CreatureGroup({ count: 27 }));
+  assert.equal((bounded.match(/data-math-creature="true"/g) ?? []).length, 20);
+  const demonstration = renderToStaticMarkup(CreatureMathDemo());
+  assert.equal((demonstration.match(/data-math-creature="true"/g) ?? []).length, 24);
+  assert.match(demonstration, /Three Mibbles/);
+  assert.match(demonstration, /Five Mibbles combined/);
+});
+
+test("the world supplies non-spatial navigation and explicit reduced-motion handling", () => {
+  const mapSource = readFileSync(join(repositoryRoot, "components/world/world-map.tsx"), "utf8");
+  const cssSource = readFileSync(join(repositoryRoot, "app/globals.css"), "utf8");
+  assert.match(mapSource, /Every stage in World One/);
+  assert.match(mapSource, /useReducedMotion/);
+  assert.match(mapSource, /ArrowLeft/);
+  assert.match(cssSource, /prefers-reduced-motion: reduce/);
+  assert.match(cssSource, /stage-recommended.*animation: none/s);
 });

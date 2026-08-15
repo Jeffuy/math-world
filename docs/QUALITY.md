@@ -11,7 +11,7 @@ npm run test
 npm run build
 ```
 
-`npm run test` runs domain and foundation tests, creates a normal Next.js production build, starts it locally, and verifies `/`, `/learn`, and `/curriculum`. Fix failures rather than merely reporting them. Keep `package-lock.json` aligned with `package.json`.
+`npm run test` runs domain and foundation tests, creates a normal Next.js production build, starts it locally, and verifies `/`, `/world`, `/learn`, and `/curriculum`. Fix failures rather than merely reporting them. Keep `package-lock.json` aligned with `package.json`.
 
 ## Test layers
 
@@ -22,7 +22,8 @@ npm run build
 - **Session tests** cover prerequisite blocking, bounded XP, retry behaviour, fresh delayed review, persisted step and seed cursors, completed-step tracking, and duplicate-completion protection.
 - **Storage tests** cover schema-version-five round trips, conservative legacy migration, placement-outcome normalisation, and malformed fallback.
 - **Foundation tests** assert standard Next.js scripts and the absence of Sites, Vinext, Vite, Wrangler, Cloudflare Worker, and OpenAI hosting configuration.
-- **Route tests** start the built application with `next start`, request all three public routes, and assert meaningful English HTML with no authentication gate.
+- **Route tests** start the built application with `next start`, request all four public routes, and assert meaningful English HTML with no authentication gate.
+- **World tests** validate all released lesson mappings, graph-derived edges and topology, fresh/locked/placed/replay states, direct-URL blocking, separate cosmetic position, bounded creature quantities, list navigation, keyboard affordances, and reduced motion.
 - **Language tests** require language metadata and scan beginner-facing components for internal product or pedagogy-system terminology.
 - **Catalog tests** validate 1,879 nodes, references, acyclic prerequisites, kind/status separation, authored skill descriptions, implementation truth, academic aliases, 16 available mappings, and named coverage across major mathematical fields.
 - **Assessment-integrity tests** verify that target numbers are not printed in production prompts, hidden values render as unknown, accessible labels do not contain hidden values, dynamic answer positions vary by seed, and no initialized control counts as a learner response.
@@ -54,12 +55,19 @@ When learning UI changes, verify the following in a local browser:
 20. play all 16 journeys, including Zero and Equality, and verify name-to-symbol numeral prompts, gated conservation, complete Number Bonds, and an initially unselected number line;
 21. inspect dynamic accessible names for assessed quantities and hidden whole/part values;
 22. check the changed interactions at 390px and with reduced motion.
+23. enter `/world` fresh and confirm independent roots are ready, converging stages are locked, and only the recommended stone pulses;
+24. inspect yellow single-route, red branching, terminal, and future stones and confirm progress markers do not replace their topology colour;
+25. move Pip by click and connected-stage arrow keys, pan and recenter the map, open and dismiss a panel, then repeat at 390px;
+26. complete or revisit a lesson from the map, return to its stage celebration, and confirm replay cannot add duplicate XP or mastery evidence;
+27. switch to list view and reach every stage without using map coordinates;
+28. verify fresh, partial, placed-proficient, review-due, mastered, and coming-soon stage treatments, including locked URL rejection;
+29. enable reduced motion and confirm Pip moves immediately while paths, water, fog, trees, and creatures stop animating.
 
 The central integrity review question is: can the learner answer correctly without demonstrating the intended capability because the prompt, position, initial state, visual, payload, or accessible name gives something away? Fix any clear yes before release.
 
 ## Performance guardrails
 
-Keep the landing page server-rendered apart from small isolated discovery interactions. Do not import the lesson player, Motion, catalog, curriculum browser, or persistence code into the first route. `/learn` may load only released lesson data, not future course content. `/curriculum` may import the static catalog but must use bounded results and progressive branch/module disclosure. Prefer data and CSS over one-off client pages.
+Keep the landing page server-rendered apart from small isolated discovery interactions. Do not import the world map, lesson player, Motion, catalog, curriculum browser, or persistence code into the first route. `/world` and `/learn` may load the active 25-skill graph and released lesson data, not the complete future catalog. `/curriculum` may import the static catalog but must use bounded results and progressive branch/module disclosure. Prefer data and CSS over one-off client pages.
 
 ## Local runtime checks
 
