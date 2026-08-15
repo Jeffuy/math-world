@@ -6,6 +6,7 @@ export type RepresentationKind =
   | "number-words"
   | "numerals"
   | "part-whole"
+  | "number-bond"
   | "story"
   | "equation"
   | "number-line";
@@ -74,6 +75,8 @@ export type LessonInteractionKind =
   | "worked-example"
   | "notice"
   | "brief-visual"
+  | "numeral-gallery"
+  | "remove-to-zero"
   | "touch-count"
   | "rearrange"
   | "part-whole-builder"
@@ -111,6 +114,28 @@ export interface ProgressiveHint {
 export interface LessonChoice {
   value: string;
   label: string;
+  objectQuantity?: number;
+  numberBond?: NumberBondContent;
+}
+
+export type PresentationField =
+  | "quantity"
+  | "groupA"
+  | "groupB"
+  | "total"
+  | "targetValue";
+
+export interface NumberBondContent {
+  whole: number;
+  partA: number;
+  partB: number;
+  showLabels?: boolean;
+}
+
+export interface SequenceFeedback {
+  repeatedItem: string;
+  missingItem: string;
+  wrongOrder: string;
 }
 
 export interface TeachingExplanation {
@@ -139,11 +164,19 @@ export interface LessonStepContent {
   arrangement?: "scattered" | "line" | "circle" | "five-frame";
   alternateArrangement?: "scattered" | "line" | "circle" | "five-frame";
   story?: string;
+  storyItems?: string;
   equation?: string;
   choices?: LessonChoice[];
   expectedAnswer?: string;
   reveal?: string;
   sequence?: string[];
+  numeralPairs?: { numeral: number; numberWord: string }[];
+  numberWord?: string;
+  hiddenFields?: PresentationField[];
+  numberBond?: NumberBondContent;
+  numberBondTask?: "identify-whole" | "identify-parts" | "match-objects";
+  zeroTask?: "empty-to-number" | "symbol-to-group" | "word-to-symbol";
+  equalityForm?: "objects" | "same-number" | "whole-and-parts" | "equivalent-parts";
   explanation?: TeachingExplanation;
   workedExample?: WorkedExample;
   requireDifferentDecomposition?: boolean;
@@ -169,6 +202,8 @@ export interface StepAssessment {
   correctFeedback: string;
   retryFeedback: string;
   misconceptionId?: string;
+  requiresInteractionBeforeResponse?: boolean;
+  sequenceFeedback?: SequenceFeedback;
 }
 
 export interface LessonStep {
@@ -275,6 +310,8 @@ export interface GeneratedExercise {
   evidenceQuality: EvidenceQuality;
   correctFeedback: string;
   retryFeedback: string;
+  requiresInteractionBeforeResponse: boolean;
+  sequenceFeedback?: SequenceFeedback;
   misconceptionId?: string;
 }
 

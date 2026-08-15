@@ -18,6 +18,14 @@ import type {
   SkillState,
 } from "@/learning/domain/types";
 import { generateExerciseForStep } from "@/learning/exercises/generators";
+import {
+  correctChoiceIndex,
+  hiddenValueLeaksInLabel,
+  numberLineSubmissionIsDisabled,
+  numericTargetLeaksInPrompt,
+  partWholeSubmissionIsDisabled,
+  responseControlIsDisabled,
+} from "@/learning/exercises/assessment-integrity";
 import { shouldHideBriefVisual } from "@/learning/exercises/brief-visual";
 import { markedObjectIndexes, uniqueTouchedObjectIds } from "@/learning/exercises/touch-history";
 import {
@@ -25,7 +33,11 @@ import {
   isDiscreteNumberLineValue,
   numberLineValues,
 } from "@/learning/exercises/number-line";
-import { resolveExercisePresentation } from "@/learning/exercises/presentation";
+import {
+  objectGroupAccessibleLabel,
+  presentedMathValue,
+  resolveExercisePresentation,
+} from "@/learning/exercises/presentation";
 import {
   normalizeNumericInput,
   validateResponse,
@@ -95,6 +107,8 @@ const newLessonIds = [
   "lesson-number-line-intuition",
   "lesson-equivalent-decompositions",
   "lesson-number-bonds",
+  "lesson-understand-zero",
+  "lesson-understand-equality",
 ] as const;
 const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
 
@@ -214,7 +228,7 @@ function createMemoryStorage() {
 
 test("the curriculum is a valid graph with parallel counting foundations", () => {
   assert.deepEqual(validateCurriculum(seedSkills), { isValid: true, errors: [] });
-  assert.equal(seedSkills.length, 23);
+  assert.equal(seedSkills.length, 25);
   const cardinality = seedSkillById.get("skill-cardinality")!;
   assert.deepEqual(cardinality.prerequisites.map((entry) => entry.skillId), foundations);
   assert.ok(foundations.every((id) => seedSkillById.get(id)!.prerequisites.length === 0));
@@ -250,9 +264,9 @@ test("curriculum validation catches missing references, duplicate edges, and cyc
   assert.ok(validation.errors.some((error) => error.includes("repeats prerequisite")));
 });
 
-test("fourteen lessons explicitly separate teaching, assessment, consolidation, and review", () => {
+test("sixteen lessons explicitly separate teaching, assessment, consolidation, and review", () => {
   assert.deepEqual(validateLessons(seedLessons, seedSkills), { isValid: true, errors: [] });
-  assert.equal(seedLessons.length, 14);
+  assert.equal(seedLessons.length, 16);
   for (const lesson of seedLessons) {
     assert.ok(lesson.steps.some((step) => step.purpose === "teach" && !step.assessment));
     assert.ok(
@@ -265,7 +279,7 @@ test("fourteen lessons explicitly separate teaching, assessment, consolidation, 
   }
 });
 
-test("the eight new journeys contain authored discovery, teaching, practice, transfer, and reflection", () => {
+test("the expanded journeys contain authored discovery, teaching, practice, transfer, and reflection", () => {
   for (const lessonId of newLessonIds) {
     const lesson = seedLessonById.get(lessonId)!;
     assert.ok(lesson.steps.some((step) => step.purpose === "discover"), `${lessonId} needs discovery`);
@@ -309,7 +323,7 @@ test("the separate curriculum atlas is comprehensive, valid, and maps only real 
     { isValid: true, errors: [] },
   );
   const available = curriculumCatalog.filter((node) => node.status === "available");
-  assert.equal(available.length, 14);
+  assert.equal(available.length, 16);
   assert.deepEqual(
     new Set(available.flatMap((node) => node.implementedLessonIds ?? [])),
     new Set(seedLessons.map((lesson) => lesson.id)),
@@ -335,7 +349,7 @@ test("every released lesson has one complete teaching specification", () => {
   const activeSkillIds = seedSkills
     .filter((skill) => skill.releaseStatus === "available")
     .map((skill) => skill.id);
-  assert.equal(skillTeachingSpecifications.length, 14);
+  assert.equal(skillTeachingSpecifications.length, 16);
   assert.deepEqual(
     validateTeachingSpecifications(activeSkillIds, curriculumCatalog.map((node) => node.id)),
     [],
@@ -455,6 +469,175 @@ test("every released assessed task generates deterministically and accepts its d
       assert.equal(validateResponse(exercise, responseFor(exercise)).isCorrect, true, `${lesson.id}:${step.id}`);
     }
   }
+});
+
+test("assessment integrity separates given values from hidden answers", () => {
+  const cardinality = seedLessonById.get("lesson-cardinality-lab")!;
+  const cardinalityStep = cardinality.steps.find((step) => step.id === "cardinality-transfer")!;
+  const cardinalityExercise = generateExerciseForStep(cardinality, cardinalityStep, 41);
+  assert.equal(numericTargetLeaksInPrompt(cardinalityExercise), false);
+  assert.doesNotMatch(cardinalityExercise.prompt, /\b\d+\b/);
+
+  const compose = seedLessonById.get("lesson-part-whole-workshop")!;
+  const missingStep = compose.steps.find((step) => step.id === "parts-guided-missing")!;
+  const missingExercise = generateExerciseForStep(compose, missingStep, 47);
+  assert.equal(presentedMathValue(missingExercise.payload, "groupB"), "?");
+  const safeLabel = objectGroupAccessibleLabel(
+    missingExercise.payload,
+    "groupB",
+    `Hidden part: ${missingExercise.payload.groupB}`,
+  );
+  assert.equal(safeLabel, "Group of countable objects");
+  assert.equal(hiddenValueLeaksInLabel(missingExercise.payload, "groupB", safeLabel), false);
+
+  assert.equal(responseControlIsDisabled({ disabled: false, requiresInteractionBeforeResponse: true, interactionComplete: false }), true);
+  assert.equal(responseControlIsDisabled({ disabled: false, requiresInteractionBeforeResponse: true, interactionComplete: true }), false);
+  assert.equal(numberLineSubmissionIsDisabled(false, null), true);
+  assert.equal(partWholeSubmissionIsDisabled(false, false), true);
+});
+
+test("numeral recognition covers 0 through 10 before name-to-symbol assessment", () => {
+  const lesson = seedLessonById.get("lesson-recognise-numerals")!;
+  const galleryIndex = lesson.steps.findIndex((step) => step.interaction === "numeral-gallery");
+  const firstDirectIndex = lesson.steps.findIndex((step) => step.assessment?.evidenceQuality === "direct");
+  assert.ok(galleryIndex >= 0 && galleryIndex < firstDirectIndex);
+  assert.deepEqual(
+    lesson.steps[galleryIndex]!.content.numeralPairs?.map((pair) => pair.numeral),
+    Array.from({ length: 11 }, (_, index) => index),
+  );
+
+  const step = lesson.consolidationSteps.independentPractice;
+  const answerPositions = new Set<number>();
+  for (let seed = 1; seed <= 24; seed += 1) {
+    const exercise = generateExerciseForStep(lesson, step, seed);
+    assert.equal(exercise.response.mode, "choice");
+    if (exercise.response.mode !== "choice") continue;
+    assert.match(exercise.prompt, /zero|one|two|three|four|five|six|seven|eight|nine|ten/);
+    assert.doesNotMatch(exercise.prompt, new RegExp(`(^|\\D)${exercise.response.expectedValue}(\\D|$)`));
+    answerPositions.add(correctChoiceIndex(exercise)!);
+    assert.deepEqual(exercise, generateExerciseForStep(lesson, step, seed));
+  }
+  assert.ok(answerPositions.size > 1);
+
+  const placement = placementChallengeAt(seedLessons.findIndex((candidate) => candidate.id === lesson.id))!;
+  assert.match(placement.exercise.prompt, /zero|one|two|three|four|five|six|seven|eight|nine|ten/);
+  if (placement.exercise.response.mode === "choice") {
+    assert.doesNotMatch(placement.exercise.prompt, new RegExp(`(^|\\D)${placement.exercise.response.expectedValue}(\\D|$)`));
+  }
+  assert.notEqual(lesson.reviewStep.id, step.id);
+});
+
+test("generated choice positions vary without losing seed determinism", () => {
+  for (const [lessonId, stepId] of [
+    ["lesson-quantity-conservation", "conservation-consolidate-independent"],
+    ["lesson-compare-quantities", "compare-consolidate-independent"],
+  ] as const) {
+    const lesson = seedLessonById.get(lessonId)!;
+    const step = lesson.consolidationSteps.independentPractice;
+    assert.equal(step.id, stepId);
+    const positions = new Set<number>();
+    for (let seed = 1; seed <= 24; seed += 1) {
+      const exercise = generateExerciseForStep(lesson, step, seed);
+      positions.add(correctChoiceIndex(exercise)!);
+      assert.deepEqual(exercise, generateExerciseForStep(lesson, step, seed));
+    }
+    assert.ok(positions.size > 1, `${lessonId} fixed its correct choice position`);
+  }
+});
+
+test("conservation requires the rearrangement in lessons and placement", () => {
+  const lesson = seedLessonById.get("lesson-quantity-conservation")!;
+  const assessed = [
+    ...lesson.steps.filter((step) => step.assessment?.generatorId === "quantity-conservation-v1"),
+    lesson.consolidationSteps.independentPractice,
+    lesson.consolidationSteps.transferPractice,
+    lesson.reviewStep,
+  ];
+  assert.ok(assessed.every((step) => step.interaction === "rearrange"));
+  assert.ok(assessed.every((step) => step.assessment?.requiresInteractionBeforeResponse === true));
+  const placement = placementChallengeAt(seedLessons.findIndex((candidate) => candidate.id === lesson.id))!;
+  assert.equal(placement.exercise.requiresInteractionBeforeResponse, true);
+  assert.equal(responseControlIsDisabled({ disabled: false, requiresInteractionBeforeResponse: true, interactionComplete: false }), true);
+  assert.equal(responseControlIsDisabled({ disabled: false, requiresInteractionBeforeResponse: true, interactionComplete: true }), false);
+});
+
+test("number bonds assess complete representation roles, not unknown parts", () => {
+  const lesson = seedLessonById.get("lesson-number-bonds")!;
+  const allAssessed = [
+    ...lesson.steps,
+    ...Object.values(lesson.consolidationSteps).filter(Boolean),
+    lesson.reviewStep,
+  ].filter((step) => step.assessment);
+  assert.ok(allAssessed.every((step) => step.assessment?.generatorId === "number-bond-recognition-v1"));
+  assert.ok(allAssessed.every((step) => step.assessment?.responseMode === "choice"));
+  assert.ok(allAssessed.every((step) => !step.prompt.includes("missing")));
+  assert.ok(lesson.steps.some((step) => step.representation === "number-bond"));
+  assert.equal(seedSkillById.get("skill-number-bonds")!.prerequisites.some((entry) => entry.skillId === "skill-missing-parts"), false);
+
+  for (const step of allAssessed) {
+    const exercise = generateExerciseForStep(lesson, step, lesson.initialSeed);
+    assert.equal(exercise.payload.hiddenFields, undefined);
+    if (exercise.payload.numberBond) {
+      assert.equal(exercise.payload.numberBond.whole, exercise.payload.total);
+      assert.equal(exercise.payload.numberBond.partA, exercise.payload.groupA);
+      assert.equal(exercise.payload.numberBond.partB, exercise.payload.groupB);
+      assert.equal(
+        exercise.payload.numberBond.showLabels,
+        ["guided", "misconception-recovery"].includes(step.assessment!.evidenceType),
+      );
+    }
+  }
+  const numberBondSource = readFileSync(join(repositoryRoot, "components", "learning", "number-bond.tsx"), "utf8");
+  assert.match(numberBondSource, /top circle/);
+});
+
+test("ordered sequence keeps generic issues and exercise-specific wording", () => {
+  const countingLesson = seedLessonById.get("lesson-keep-counting-order")!;
+  const countingExercise = generateExerciseForStep(countingLesson, countingLesson.consolidationSteps.independentPractice, 91);
+  const orderLesson = seedLessonById.get("lesson-order-numbers")!;
+  const numeralExercise = generateExerciseForStep(orderLesson, orderLesson.consolidationSteps.independentPractice, 91);
+  for (const [exercise, wording] of [[countingExercise, /counting word/], [numeralExercise, /number/]] as const) {
+    assert.equal(exercise.response.mode, "ordered-sequence");
+    if (exercise.response.mode !== "ordered-sequence") continue;
+    const expected = exercise.response.expectedSequence;
+    const repeated = validateResponse(exercise, { mode: "ordered-sequence", values: [expected[0]!, expected[0]!, ...expected.slice(2)] });
+    assert.equal(repeated.issue, "repeated-item");
+    assert.match(repeated.feedback, wording);
+  }
+  const validatorSource = readFileSync(join(repositoryRoot, "learning", "exercises", "validation.ts"), "utf8");
+  assert.doesNotMatch(validatorSource, /counting word/);
+});
+
+test("zero and equality cover their direct constructs", () => {
+  const zero = seedLessonById.get("lesson-understand-zero")!;
+  const emptyExercise = generateExerciseForStep(zero, zero.consolidationSteps.independentPractice, 11);
+  assert.equal(emptyExercise.payload.quantity, 0);
+  assert.equal(validateResponse(emptyExercise, { mode: "numeric-input", value: "0" }).isCorrect, true);
+  assert.equal(presentedMathValue(emptyExercise.payload, "quantity"), "?");
+  assert.ok(zero.steps.some((step) => step.content.reveal?.includes("unknown")));
+  assert.ok(zero.consolidationSteps.misconceptionRemediation?.prompt.includes("statement"));
+  assert.equal(zero.reviewStep.assessment?.evidenceType, "delayed-review");
+  assert.deepEqual(seedSkillById.get("skill-zero")!.prerequisites.map((entry) => entry.skillId).sort(), ["skill-cardinality", "skill-recognise-numerals"].sort());
+
+  const equality = seedLessonById.get("lesson-understand-equality")!;
+  assert.ok(equality.steps.some((step) => step.content.equation === "4 = 4"));
+  assert.ok(equality.steps.some((step) => step.content.equation === "4 = 2 + 2"));
+  assert.match(equality.steps.find((step) => step.id === "equality-explain-sign")!.content.explanation!.highlight!, /does not mean/);
+  const outcomes = new Set<string>();
+  const correctFeedback = new Set<string>();
+  for (let seed = 1; seed <= 24; seed += 1) {
+    const exercise = generateExerciseForStep(equality, equality.consolidationSteps.transferPractice, seed);
+    if (exercise.response.mode === "choice") {
+      outcomes.add(exercise.response.expectedValue);
+      correctFeedback.add(exercise.correctFeedback);
+    }
+  }
+  assert.deepEqual(outcomes, new Set(["equal", "not-equal"]));
+  assert.deepEqual(correctFeedback, new Set([
+    "You checked that both sides have the same value.",
+    "You checked that the two sides have different values.",
+  ]));
+  assert.equal(equality.reviewStep.assessment?.evidenceType, "delayed-review");
 });
 
 test("numeric input accepts equivalent simple forms and rejects empty or wrong input", () => {
@@ -577,6 +760,9 @@ test("number-line placement stores mathematical values and validates steps and e
   assert.equal(isDiscreteNumberLineValue(definition.minimum + definition.step / 2, definition), false);
   assert.equal(adjustNumberLineValue(definition.minimum, -1, definition), definition.minimum);
   assert.equal(adjustNumberLineValue(definition.maximum, 1, definition), definition.maximum);
+  assert.equal(adjustNumberLineValue(null, 1, definition), definition.minimum);
+  assert.equal(numberLineSubmissionIsDisabled(false, null), true);
+  assert.equal(numberLineSubmissionIsDisabled(false, definition.minimum), false);
 
   assert.equal(validateResponse(exercise, responseFor(exercise)).isCorrect, true);
   const wrongValue = definition.targetValue === definition.minimum
@@ -609,6 +795,7 @@ test("number-line placement stores mathematical values and validates steps and e
     validateResponse(minimumExercise, { mode: "number-line-placement", value: definition.minimum }).isCorrect,
     true,
   );
+  assert.equal(numberLineSubmissionIsDisabled(false, null), true);
   assert.equal(
     validateResponse(maximumExercise, { mode: "number-line-placement", value: definition.maximum }).isCorrect,
     true,
@@ -626,6 +813,7 @@ test("number-line replay adds neither XP nor another mastery observation and per
     ...createGuestProgress(),
     skillStates: {
       "skill-order-numbers": createProficientState("skill-order-numbers"),
+      "skill-zero": createProficientState("skill-zero"),
     },
   };
   const first = applyExerciseAttempt({
@@ -991,6 +1179,8 @@ test("accessible support cannot pass brief recognition but placement continues a
   assert.ok(progress.placement.successfulSkillIds.includes("skill-recognise-numerals"));
   assert.ok(progress.placement.successfulSkillIds.includes("skill-compare-quantities"));
   assert.equal(progress.placement.outcomes["skill-cardinality"], "not-testable");
+  assert.equal(progress.placement.outcomes["skill-zero"], "not-testable");
+  assert.equal(progress.placement.outcomes["skill-equality"], "not-testable");
   assert.ok(progress.placement.notTestedSkillIds.includes("skill-number-bonds"));
   assert.equal(progress.placement.failedSkillIds.includes("skill-number-bonds"), false);
 });
@@ -1023,6 +1213,49 @@ test("a failed branch does not block assessable work on another placement branch
   assert.equal(progress.placement.outcomes["skill-compose-decompose-quantities"], "passed");
   assert.equal(progress.placement.outcomes["skill-equivalent-decompositions"], "passed");
   assert.equal(progress.placement.outcomes["skill-addition-as-combining"], "passed");
+  assert.equal(progress.placement.outcomes["skill-equality"], "passed");
+});
+
+test("equality becomes not-testable when its decomposition foundation is uncertain", () => {
+  let progress = beginFoundationPlacement(createGuestProgress());
+  let attemptNumber = 0;
+  while (progress.placement.status === "in-progress") {
+    const challenge = placementChallengeAt(progress.placement.currentChallengeIndex)!;
+    const shouldFail = challenge.skill.id === "skill-equivalent-decompositions";
+    const response: LearnerResponse = shouldFail
+      ? { mode: "part-whole-build", partA: 0, partB: 0 }
+      : responseFor(challenge.exercise);
+    progress = applyPlacementResponse({
+      progress,
+      challenge,
+      response,
+      validation: validateResponse(challenge.exercise, response),
+      attemptId: `placement-equality-${attemptNumber}`,
+      attemptedAt: new Date(Date.UTC(2026, 7, 12, 14, 0, attemptNumber)).toISOString(),
+    }).progress;
+    attemptNumber += 1;
+  }
+  assert.equal(progress.placement.outcomes["skill-equivalent-decompositions"], "failed");
+  assert.equal(progress.placement.outcomes["skill-equality"], "not-testable");
+  assert.equal(progress.placement.failedSkillIds.includes("skill-equality"), false);
+  assert.equal(progress.placement.outcomes["skill-addition-as-combining"], "passed");
+});
+
+test("placement exercises preserve integrity for the changed foundations", () => {
+  const bySkill = new Map(
+    Array.from({ length: placementChallengeCount }, (_, index) => placementChallengeAt(index)!)
+      .map((challenge) => [challenge.skill.id, challenge]),
+  );
+  const numeral = bySkill.get("skill-recognise-numerals")!;
+  if (numeral.exercise.response.mode === "choice") {
+    assert.doesNotMatch(numeral.exercise.prompt, new RegExp(`(^|\\D)${numeral.exercise.response.expectedValue}(\\D|$)`));
+  }
+  assert.equal(bySkill.get("skill-quantity-conservation")!.exercise.requiresInteractionBeforeResponse, true);
+  assert.equal(bySkill.get("skill-number-line-intuition")!.exercise.response.mode, "number-line-placement");
+  assert.equal(numberLineSubmissionIsDisabled(false, null), true);
+  assert.equal(bySkill.get("skill-number-bonds")!.exercise.response.mode, "choice");
+  assert.equal(bySkill.get("skill-zero")!.exercise.payload.quantity, 0);
+  assert.equal(bySkill.get("skill-equality")!.exercise.response.mode, "choice");
 });
 
 test("placement outcomes and its next graph-aware challenge survive reload", () => {

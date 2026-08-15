@@ -65,7 +65,7 @@ export function FoundationPlacement({ onExit, onProgress, progress }: {
       </div>
       <div className="placement-challenge">
         <h2>{challenge.step.title}</h2><p className="step-prompt">{challenge.exercise.prompt}</p><p className="step-guidance">{challenge.step.guidance}</p>
-        <LessonInteraction disabled={Boolean(result)} exercise={challenge.exercise} onInteracted={() => undefined} onRespond={respond} step={challenge.step} />
+        <LessonInteraction disabled={Boolean(result)} exercise={challenge.exercise} key={challenge.exercise.id} onInteracted={() => undefined} onRespond={respond} step={challenge.step} />
       </div>
       {result && (
         <div className={`placement-feedback ${result.isCorrect && direct ? "placement-feedback-pass" : ""}`} aria-live="polite">

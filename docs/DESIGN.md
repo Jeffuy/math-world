@@ -18,13 +18,14 @@ Mathworld should feel warm, intelligent, and quietly playful—closer to a thoug
 - Explain learning progress with three learner-facing milestones: use it independently, use it somewhere new, and remember it later. Keep raw evidence counters internal.
 - Motion may reveal a new state or mathematical transformation; it must not be required to infer the mathematics.
 - Teaching explanations and worked examples remain concise, use one highlighted relationship, and expose no fake answer control.
+- Separate given information from answer information in visible copy, visuals, control state, and accessibility text. A hidden answer stays hidden in every presentation path.
 - Numeric production preserves the entered value after feedback. Construction tasks preserve the current arrangement so the learner can revise it.
 - Touch counting separates marked objects from ordered touch history. Touching a marked object records another touch; **Reset count** starts a new attempt.
 - Brief visual quantity checks have a calm ready state, no countdown, no speed score, and no time pressure after the pattern hides.
 
 ## Representations
 
-Objects, structured dots, number-word sequences, part-whole diagrams, stories, numerals, equations, and number lines are not interchangeable decoration. The lesson data declares the intended representation and support level, and transitions between representations should have a stated learning purpose. Do not leak a concrete model into a story-only or equation-only assessment.
+Objects, structured dots, number-word sequences, part-whole diagrams, number bonds, stories, numerals, equations, and number lines are not interchangeable decoration. The lesson data declares the intended representation and support level, and transitions between representations should have a stated learning purpose. Do not leak a concrete model into a story-only or equation-only assessment.
 
 Object layouts should support counting paths and grouping without making the answer visually accidental. Colour can distinguish parts but cannot be the only way the distinction is communicated.
 
@@ -49,5 +50,7 @@ Use semantic headings, landmarks, buttons, lists, progressbar semantics, visible
 CSS honours `prefers-reduced-motion`; Motion components use `useReducedMotion`. Reduced motion removes transitions without hiding changes of mathematical state. User-facing language is currently English.
 
 Numeric input uses a labelled native input, decimal keyboard hint, visible focus, and Enter submission. Touch-sequence targets expose marked state but do not toggle history away; reset is the explicit revision action. Ordered sequences use labelled earlier/later buttons instead of requiring drag. Part-whole builds use large move controls. Number-line placement uses a labelled native range control for pointer, touch, and keyboard, plus explicit move-left and move-right buttons. The visible and announced selection is a mathematical value. All response modes retain practical 44-pixel targets on narrow screens.
+
+Number-line assessment announces “No position selected” initially and disables Check until an intentional input. Conservation keeps choices disabled until the learner activates the before/after change; reduced motion swaps states immediately. Number bonds use a connected, labelled whole-over-parts structure, with complete values for representation checks and explicit `?` for any future hidden field.
 
 Brief visual checks provide **Keep pattern visible** for learners who need it and explain only that the option can be used while learning. Internal scoring language is never shown. Placement continues to other independent ideas after this option is used.

@@ -25,6 +25,10 @@ The learner usually experiences an idea before receiving its formal name. The le
 
 Formal terminology is optional detail at foundation level, not a reading gate.
 
+Symbol learning must keep the name and symbol distinct. Numeral-recognition prompts use number words such as “seven” and ask the learner to choose `7`; they do not print the target symbol in the prompt. All symbols in an assessed range must be introduced first. At foundation level, read `=` as “has the same value as,” and explain zero as the number for none in a specific collection. Use `?` or a blank for unknown information; never use zero to mean unknown.
+
+Accessible descriptions follow the same given-versus-answer boundary as visible copy. When quantity is the requested response, say “group of countable objects” instead of announcing its count. When a value is legitimately given, a precise label remains appropriate.
+
 ## Validation
 
 `learning/language/validation.ts` provides lightweight safeguards. Visual and minimal steps reject known internal or unnecessarily formal phrases such as `mastery evidence`, `response mode`, `prerequisite graph`, `coordinate touching`, and `one-to-one correspondence`. It also guards unusually long prompts and guidance.

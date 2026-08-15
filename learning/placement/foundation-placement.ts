@@ -32,13 +32,15 @@ const labels: Record<string, string> = {
   "skill-recognise-numerals": "Read a written number",
   "skill-compare-quantities": "Compare two amounts",
   "skill-cardinality": "Use the last count",
+  "skill-zero": "Understand an empty quantity",
   "skill-quantity-conservation": "Keep an amount through a move",
   "skill-connect-numerals-and-quantities": "Match an amount and numeral",
   "skill-order-numbers": "Put numbers in order",
   "skill-number-line-intuition": "Place a number on a line",
   "skill-compose-decompose-quantities": "Build a whole from parts",
   "skill-equivalent-decompositions": "Build a different split",
-  "skill-number-bonds": "Complete a number bond",
+  "skill-number-bonds": "Read a number bond",
+  "skill-equality": "See when values are equal",
   "skill-addition-as-combining": "Join two groups",
 };
 

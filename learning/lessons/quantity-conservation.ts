@@ -10,6 +10,7 @@ const conservationAssessment = {
   correctFeedback: "Yes. The same objects moved, so the amount stayed the same.",
   retryFeedback: "Follow the objects through the move. None entered or left.",
   misconceptionId,
+  requiresInteractionBeforeResponse: true,
 };
 
 export const quantityConservationLesson: Lesson = {

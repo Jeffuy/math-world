@@ -16,39 +16,35 @@ The graph validator rejects duplicate IDs, repeated or missing prerequisite refe
 
 ## Foundation concept map
 
-The seed map contains 23 concepts. Fourteen have released journeys; the remaining concepts preserve near-term mathematical structure without claiming lesson content.
+The seed map contains 25 concepts. Sixteen have released journeys; the remaining concepts preserve near-term mathematical structure without claiming lesson content.
 
 ```text
-Quantity and counting
-├─ see small quantities [journey] ─────┐
-├─ count each object once [journey] ───┼─ know how many (cardinality) [journey]
-└─ keep the counting order [journey] ──┘
-   ├─ keep quantity through change [journey]
-   ├─ compare quantities [journey]
-   └─ build and break apart quantities [exemplar]
-      ├─ equivalent decompositions [journey]
-      ├─ number bonds [journey] ─────┐
-      ├─ missing parts               │
-      ├─ addition as combining [exemplar]
-      │  ├─ addition as increasing
-      │  ├─ reverse addends
-      │  └─ unknown addends
-      └─ subtraction as taking away
-         ├─ subtraction as difference
-         ├─ subtraction as missing part
-         └─ addition/subtraction relationship
+Counting roots -> cardinality [journey]
+cardinality -> quantity conservation [journey]
+cardinality -> compose and decompose [journey]
+compose and decompose -> equivalent decompositions [journey]
 
-Numerals and order
-├─ recognise numerals [journey]
-└─ connect numerals and quantities [journey]
-   └─ order numbers [journey]
-      └─ number-line intuition [journey]
+recognise numerals [journey] + cardinality
+  -> connect numerals and quantities [journey]
+  -> understand zero [journey]
 
-number bonds + order numbers
-└─ compose groups of ten
+compare quantities [journey] + connect numerals and quantities
+  -> order numbers [journey]
+order numbers + understand zero
+  -> number-line intuition [journey]
+
+compose and decompose + connect numerals and quantities
+  -> number bonds [journey]
+equivalent decompositions + connect numerals and quantities
+  -> understand equality [journey]
+compose and decompose + understand equality
+  -> missing parts [coming soon]
+
+compose and decompose -> addition as combining [journey]
+number bonds + order numbers -> compose groups of ten [coming soon]
 ```
 
-The three counting foundations are parallel roots; none is fabricated as a prerequisite of another. Cardinality requires evidence from all three. Written numeral recognition remains a separate root and later connects to quantity after cardinality. Quantity comparison is also an independent root: learners can compare concrete groups by visual judgement or one-to-one matching before cardinality is secure. The previous cardinality prerequisite on comparison was removed for that reason. Number ordering later requires both comparison and meaningful numeral-to-quantity connection. The source data carries the complete edges where the compact diagram omits cross-links. This is a concept graph, not a single promised release line. Concepts without full teaching content remain `coming-soon`.
+The three counting foundations are parallel roots; none is fabricated as a prerequisite of another. Cardinality requires evidence from all three. Written numeral recognition remains a separate root and combines with cardinality before Zero or numeral-to-quantity mapping. Quantity comparison is also an independent root. Number ordering requires both comparison and meaningful numeral-to-quantity connection. Number-line intuition then requires both number order and an understood zero reference. Equality follows meaningful numerals and equivalent complete decompositions; it precedes future missing-value and equation-heavy work. Number Bonds records complete whole-and-parts relationships and does not depend on, or assess, Missing Parts. Concepts without full teaching content remain `coming-soon`.
 
 ## Lesson authoring boundary
 

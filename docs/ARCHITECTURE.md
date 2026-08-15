@@ -50,9 +50,9 @@ The `/curriculum` route is a separate client boundary that imports the complete 
 
 ## Registries and validation
 
-The generator registry supports subitised collections, one-to-one collections, counting-word and numeral sequences, cardinality and conservation collections, quantity comparison, numeral recognition, part-whole construction, number bonds, addition by combining, and discrete number-line placement. A generated task contains a discriminated response definition rather than one universal expected string. Lesson validation ensures an authored assessment can be dispatched before it reaches the UI and rejects incompatible controls, supporting evidence used as a mastery gate, and dishonest transfer or retained-review profiles.
+The generator registry supports subitised collections, one-to-one collections, counting-word and numeral sequences, cardinality and conservation collections, quantity comparison, number-word-to-numeral recognition, part-whole construction, complete number-bond recognition, zero, equality, addition by combining, and discrete number-line placement. A generated task contains a discriminated response definition rather than one universal expected string. Typed presentation metadata separates given values from `hiddenFields`; the renderer never infers masking from a generator ID.
 
-Interaction kinds are a deliberately small renderer vocabulary: explanation, worked example, notice, touch-count, rearrange, part-whole builder, number-line explore, combine groups, question, teach the mascot, and reflection. Response controls are separately selected from `choice`, `numeric-input`, `touch-sequence`, `ordered-sequence`, `part-whole-build`, and `number-line-placement`. New lesson data should reuse these before a new primitive is added.
+Interaction kinds are a deliberately small renderer vocabulary: explanation, worked example, notice, compact numeral gallery, remove-to-zero, touch-count, rearrange, part-whole builder, number-line explore, combine groups, question, teach the mascot, and reflection. Response controls remain `choice`, `numeric-input`, `touch-sequence`, `ordered-sequence`, `part-whole-build`, and `number-line-placement`; Zero and Equality require no new response mode.
 
 `brief-visual` is a reusable interaction for subitising. Its exposure is authored data; response time is absent from the response, attempt, mastery, and reward models. `touch-sequence` stores ordered `touchHistory`; marked IDs and target indexes are presentation derivations only.
 
@@ -62,7 +62,7 @@ Guest progress schema version 5 adds discriminated learner responses and evidenc
 
 Schema version 5 also normalizes optional placement state and a proficiency source (`learning` or `placement`) without invalidating earlier version-five guest data. Placement records passed, failed, and not-testable outcomes independently. It scans released lessons in topological order, presents only skills whose prerequisites passed or already exist in saved progress, and continues across other branches after a failure. Placement attempts use direct typed responses, award no XP, and schedule review through mastery domain rules rather than UI shortcuts.
 
-`number-line-placement` stores a mathematical value plus minimum, maximum, target, and step. The reusable React component converts its native range control and alternative move buttons into that value. Discrete-position validation, clamping, correctness, and misconception diagnosis stay in `learning/exercises/` and never depend on pixels or the DOM.
+`number-line-placement` stores a mathematical value plus minimum, maximum, target, and step. Its presentation state begins as `null`; pointer, keyboard, Home/End, or move-button interaction establishes the first mathematical value before Check becomes available. Discrete-position validation, clamping, correctness, and misconception diagnosis stay in `learning/exercises/` and never depend on pixels or the DOM.
 
 ## Intentional limitations
 

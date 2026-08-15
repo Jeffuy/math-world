@@ -172,7 +172,9 @@ function isResponseCompatible(step: Lesson["steps"][number]): boolean {
     "quantity-comparison-v1": ["choice"],
     "number-order-v1": ["ordered-sequence"],
     "number-line-placement-v1": ["number-line-placement"],
-    "number-bond-missing-part-v1": ["numeric-input"],
+    "number-bond-recognition-v1": ["choice"],
+    "zero-quantity-v1": ["choice", "numeric-input"],
+    "equality-comparison-v1": ["choice"],
   };
   const interactionModes: Record<string, string[]> = {
     choice: ["question", "select-answer", "teach-mascot", "rearrange"],

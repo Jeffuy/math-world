@@ -27,7 +27,13 @@ Domain validation normalises and evaluates the structured response. Numeric vali
 
 Touch history is never a toggle. A sequence such as `object-1, object-2, object-2, object-3` remains exactly that sequence in the response and attempt record. A reset begins a clearly new counting attempt; it does not retroactively clean submitted evidence.
 
-The 14 seed journeys use the full arc. Each lesson also owns a separate generated `reviewStep` that is not part of the immediate journey. “Master” is not a completion screen: it is a later state earned from a fresh delayed review.
+The 16 seed journeys use the full arc. Each lesson also owns a separate generated `reviewStep` that is not part of the immediate journey. “Master” is not a completion screen: it is a later state earned from a fresh delayed review.
+
+## Assessment integrity
+
+Given information and answer information must be explicitly separated. A direct response cannot be supplied accidentally by a prompt, a fixed choice position, an initialized control, a visible value, or accessibility text. Generated presentation data declares `hiddenFields`; rendering masks those fields before choosing a visual branch, including programmatic labels. Dynamic choices are shuffled deterministically.
+
+Some tasks are meaningful only after an action. `requiresInteractionBeforeResponse` keeps conservation choices unavailable until the collection has actually changed arrangement. Reduced motion uses the same immediate before/after states without requiring animation. Number-line placement starts with no mathematical position selected, and construction controls require an intentional adjustment before submission.
 
 ## Evidence, not completion
 
@@ -75,7 +81,7 @@ Skill records do not contain a scalar difficulty. Difficulty belongs to each ass
 
 This keeps “cardinality” as a stable mathematical idea while allowing many concrete, representational, symbolic, guided, independent, and transfer instances.
 
-Representations are recorded on both lesson steps and attempts. Rendering follows this metadata: story assessment does not reveal a concrete object model, equation assessment shows the symbolic relationship, number-word sequences render as sequences, and part-whole assessment uses the corresponding diagram. `visualSupport` can deliberately suppress a complete model.
+Representations are recorded on both lesson steps and attempts. Rendering follows this metadata: story assessment does not reveal a concrete object model, equation assessment shows the symbolic relationship, number-word sequences render as sequences, and part-whole or number-bond assessment uses the corresponding diagram. `visualSupport` can deliberately suppress a complete model. Number Bonds assesses roles in complete relationships; calculating an unknown part remains the separate future Missing Parts skill.
 
 A change of surface is not automatically transfer. Transfer and delayed-review evidence is rejected if it claims the same context or full visual support. Lesson validation also requires the retained check to vary the independent representation.
 

@@ -128,7 +128,8 @@ export function validateResponse(
         return result(
           false,
           normalizedResponse,
-          "A counting word appears more than once. Use each word exactly once.",
+          exercise.sequenceFeedback?.repeatedItem ??
+            "One item appears more than once. Use each item exactly once.",
           "repeated-item",
           exercise.misconceptionId,
         );
@@ -140,7 +141,8 @@ export function validateResponse(
         return result(
           false,
           normalizedResponse,
-          "The sequence is incomplete. Place every counting word before checking.",
+          exercise.sequenceFeedback?.missingItem ??
+            "The sequence is incomplete. Place every item before checking.",
           "missing-item",
           exercise.misconceptionId,
         );
@@ -153,7 +155,8 @@ export function validateResponse(
         normalizedResponse,
         isCorrect
           ? exercise.correctFeedback
-          : "The words are all present, but one is out of order. Read from one and find the first break.",
+          : exercise.sequenceFeedback?.wrongOrder ??
+            "Every item is present, but one is out of order. Find the first break.",
         isCorrect ? undefined : "wrong-order",
         isCorrect ? undefined : exercise.misconceptionId,
       );

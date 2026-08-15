@@ -13,7 +13,7 @@ export function NumberLine({
   definition: NumberLinePlacementResponseDefinition;
   disabled: boolean;
   onChange: (value: number) => void;
-  value: number;
+  value: number | null;
 }) {
   const values = numberLineValues(definition);
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -33,18 +33,23 @@ export function NumberLine({
 
   return (
     <div className="number-line-control">
-      <div className="number-line-value" aria-live="polite"><span>Selected position</span><strong>{value}</strong></div>
+      <div className="number-line-value" aria-live="polite"><span>Selected position</span><strong>{value ?? "None"}</strong></div>
       <div className="number-line-track-wrap">
         <input
           aria-label={`Position on number line from ${definition.minimum} to ${definition.maximum}`}
+          aria-valuetext={value === null ? "No position selected" : String(value)}
+          className={value === null ? "number-line-unselected" : undefined}
           disabled={disabled}
           max={definition.maximum}
           min={definition.minimum}
           onChange={(event) => onChange(Number(event.target.value))}
           onKeyDown={handleKeyDown}
+          onPointerDown={(event) => {
+            if (value === null) onChange(Number(event.currentTarget.value));
+          }}
           step={definition.step}
           type="range"
-          value={value}
+          value={value ?? definition.minimum}
         />
         <ol aria-hidden="true" className="number-line-ticks">
           {values.map((tick) => <li key={tick}><i /><span>{tick}</span></li>)}

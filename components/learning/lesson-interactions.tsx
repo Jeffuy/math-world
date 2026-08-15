@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ObjectGroup } from "@/components/learning/object-group";
+import { NumberBond } from "@/components/learning/number-bond";
 import { NumberLine } from "@/components/learning/number-line";
 import { Mascot } from "@/components/mascot/mascot";
 import { MathExpression } from "@/components/math/math-expression";
@@ -10,8 +11,18 @@ import type {
   LearnerResponse,
   LessonStep,
 } from "@/learning/domain/types";
-import { resolveExercisePresentation } from "@/learning/exercises/presentation";
+import {
+  isPresentationFieldHidden,
+  objectGroupAccessibleLabel,
+  presentedMathValue,
+  resolveExercisePresentation,
+} from "@/learning/exercises/presentation";
 import { briefVisualExposureMs } from "@/learning/exercises/brief-visual";
+import {
+  numberLineSubmissionIsDisabled,
+  partWholeSubmissionIsDisabled,
+  responseControlIsDisabled,
+} from "@/learning/exercises/assessment-integrity";
 import {
   markedObjectIndexes,
   uniqueTouchedObjectIds,
@@ -32,30 +43,47 @@ export function LessonInteraction({
   onRespond,
   onInteracted,
 }: LessonInteractionProps) {
+  const [interactionComplete, setInteractionComplete] = useState(false);
+  const markInteracted = () => {
+    setInteractionComplete(true);
+    onInteracted();
+  };
+  const responseDisabled = responseControlIsDisabled({
+    disabled,
+    requiresInteractionBeforeResponse:
+      exercise?.requiresInteractionBeforeResponse ?? false,
+    interactionComplete,
+  });
   return (
     <div className="learning-interaction">
       {step.interaction === "explanation" && <ExplanationScene step={step} />}
       {step.interaction === "worked-example" && <WorkedExampleScene step={step} />}
       {step.interaction === "notice" && (
-        <RevealScene step={step} onInteracted={onInteracted} />
+        <RevealScene step={step} onInteracted={markInteracted} />
       )}
       {step.interaction === "reflection" && (
-        <RevealScene step={step} onInteracted={onInteracted} reflection />
+        <RevealScene step={step} onInteracted={markInteracted} reflection />
+      )}
+      {step.interaction === "numeral-gallery" && (
+        <NumeralGallery step={step} onInteracted={markInteracted} />
+      )}
+      {step.interaction === "remove-to-zero" && (
+        <RemoveToZeroScene step={step} onInteracted={markInteracted} />
       )}
       {step.interaction === "touch-count" && !exercise && (
-        <TouchCountScene step={step} onInteracted={onInteracted} />
+        <TouchCountScene step={step} onInteracted={markInteracted} />
       )}
       {step.interaction === "rearrange" && (
-        <RearrangeScene step={step} exercise={exercise} onInteracted={onInteracted} />
+        <RearrangeScene step={step} exercise={exercise} onInteracted={markInteracted} />
       )}
       {step.interaction === "part-whole-builder" && !exercise && (
-        <PartWholeBuilder step={step} onInteracted={onInteracted} />
+        <PartWholeBuilder step={step} onInteracted={markInteracted} />
       )}
       {step.interaction === "number-line-explore" && !exercise && (
-        <NumberLineExplore step={step} onInteracted={onInteracted} />
+        <NumberLineExplore step={step} onInteracted={markInteracted} />
       )}
       {step.interaction === "combine-groups" && (
-        <CombineGroups step={step} onInteracted={onInteracted} />
+        <CombineGroups step={step} onInteracted={markInteracted} />
       )}
       {(step.interaction === "question" || step.interaction === "select-answer") && (
         <AssessmentScene step={step} exercise={exercise} />
@@ -64,11 +92,52 @@ export function LessonInteraction({
 
       {exercise && (
         <ResponseControl
-          disabled={disabled}
+          disabled={responseDisabled}
           exercise={exercise}
           onRespond={onRespond}
         />
       )}
+    </div>
+  );
+}
+
+function NumeralGallery({ step, onInteracted }: { step: LessonStep; onInteracted: () => void }) {
+  const pairs = step.content.numeralPairs ?? [];
+  const pages = [pairs.slice(0, 4), pairs.slice(4, 8), pairs.slice(8, 11)];
+  const [visiblePages, setVisiblePages] = useState(1);
+  return (
+    <div className="numeral-gallery">
+      <div className="numeral-pair-grid" aria-label="Numerals and their number names">
+        {pages.slice(0, visiblePages).flat().map((pair) => (
+          <div className="numeral-pair" key={pair.numeral}>
+            <strong>{pair.numeral}</strong><span>{pair.numberWord}</span>
+          </div>
+        ))}
+      </div>
+      {visiblePages < pages.length ? (
+        <button className="discovery-button" onClick={() => {
+          const next = visiblePages + 1;
+          setVisiblePages(next);
+          if (next === pages.length) onInteracted();
+        }} type="button">Show the next numerals</button>
+      ) : <p className="idea-reveal">You have met every numeral from 0 to 10.</p>}
+    </div>
+  );
+}
+
+function RemoveToZeroScene({ step, onInteracted }: { step: LessonStep; onInteracted: () => void }) {
+  const [quantity, setQuantity] = useState(step.content.quantity ?? 3);
+  return (
+    <div className="reveal-scene">
+      {quantity === 0
+        ? <div aria-label="Empty collection of objects" className="empty-collection">Empty collection</div>
+        : <ObjectGroup quantity={quantity} label="Objects that can be removed" />}
+      <button className="discovery-button" disabled={quantity === 0} onClick={() => {
+        const next = Math.max(0, quantity - 1);
+        setQuantity(next);
+        if (next === 0) onInteracted();
+      }} type="button">Remove one object</button>
+      {quantity === 0 && <p className="idea-reveal">{step.content.reveal}</p>}
     </div>
   );
 }
@@ -199,7 +268,11 @@ function RearrangeScene({
     <div className="rearrange-scene">
       <ObjectGroup
         arrangement={moved ? content.alternateArrangement : content.arrangement}
-        label={`${quantity} sparks in ${moved ? "the second" : "the first"} arrangement`}
+        label={objectGroupAccessibleLabel(
+          content,
+          "quantity",
+          `${quantity} sparks in ${moved ? "the second" : "the first"} arrangement`,
+        )}
         quantity={quantity}
       />
       <button
@@ -325,7 +398,7 @@ function AssessmentScene({
   ) {
     return content.story ? <p className="story-card">{content.story}</p> : null;
   }
-  return <ContentScene step={step} content={content} exercise={exercise} assessed />;
+  return <ContentScene step={step} content={content} exercise={exercise} />;
 }
 
 function TeachMascotScene({ step }: { step: LessonStep }) {
@@ -361,7 +434,11 @@ function ResponseControl({
               onClick={() => onRespond({ mode: "choice", value: choice.value })}
               type="button"
             >
-              {choice.label}
+              {choice.numberBond ? (
+                <><NumberBond bond={choice.numberBond} /><span className="answer-choice-label">{choice.label}</span></>
+              ) : choice.objectQuantity !== undefined ? (
+                <ChoiceObjectGroup label={choice.label} quantity={choice.objectQuantity} />
+              ) : choice.label}
             </button>
           ))}
         </div>
@@ -407,6 +484,15 @@ function ResponseControl({
   }
 }
 
+function ChoiceObjectGroup({ label, quantity }: { label: string; quantity: number }) {
+  return (
+    <span aria-label={label} className="choice-object-group">
+      <span aria-hidden="true">{quantity === 0 ? "Empty" : Array.from({ length: quantity }, () => "✦").join(" ")}</span>
+      <span className="answer-choice-label">{label}</span>
+    </span>
+  );
+}
+
 function NumberLinePlacementControl({
   definition,
   disabled,
@@ -416,14 +502,16 @@ function NumberLinePlacementControl({
   disabled: boolean;
   onRespond: (response: LearnerResponse) => void;
 }) {
-  const [value, setValue] = useState(definition.minimum);
+  const [value, setValue] = useState<number | null>(null);
   return (
     <div className="number-line-response">
       <NumberLine definition={definition} disabled={disabled} onChange={setValue} value={value} />
       <button
         className="button button-primary response-submit"
-        disabled={disabled}
-        onClick={() => onRespond({ mode: "number-line-placement", value })}
+        disabled={numberLineSubmissionIsDisabled(disabled, value)}
+        onClick={() => {
+          if (value !== null) onRespond({ mode: "number-line-placement", value });
+        }}
         type="button"
       >Check position</button>
     </div>
@@ -533,7 +621,7 @@ function BriefVisualResponseControl({
         ) : phase === "visible" ? (
           <ObjectGroup
             arrangement={exercise.payload.arrangement}
-            label={`${exercise.payload.quantity ?? 0} sparks in a structured pattern`}
+            label="Briefly shown structured group of objects"
             quantity={exercise.payload.quantity ?? 0}
           />
         ) : (
@@ -668,6 +756,7 @@ function PartWholeResponseControl({
   const whole = definition.whole;
   const initialLeft = definition.requireDifferentFrom?.[0] ?? exercise.payload.groupA ?? 1;
   const [partA, setPartA] = useState(initialLeft);
+  const [adjusted, setAdjusted] = useState(false);
   const partB = whole - partA;
   return (
     <div className="part-whole-response">
@@ -682,12 +771,12 @@ function PartWholeResponseControl({
         <PartCard label="Part B" quantity={partB} tone="mint" />
       </div>
       <div className="move-controls" aria-label="Adjust the two parts">
-        <button disabled={disabled || partA <= definition.minimumPart} onClick={() => setPartA((value) => value - 1)} type="button">Move one to part B →</button>
-        <button disabled={disabled || partB <= definition.minimumPart} onClick={() => setPartA((value) => value + 1)} type="button">← Move one to part A</button>
+        <button disabled={disabled || partA <= definition.minimumPart} onClick={() => { setPartA((value) => value - 1); setAdjusted(true); }} type="button">Move one to part B →</button>
+        <button disabled={disabled || partB <= definition.minimumPart} onClick={() => { setPartA((value) => value + 1); setAdjusted(true); }} type="button">← Move one to part A</button>
       </div>
       <button
         className="button button-primary response-submit"
-        disabled={disabled}
+        disabled={partWholeSubmissionIsDisabled(disabled, adjusted)}
         onClick={() => onRespond({ mode: "part-whole-build", partA, partB })}
         type="button"
       >
@@ -719,12 +808,10 @@ function ContentScene({
   step,
   content,
   exercise = null,
-  assessed = false,
 }: {
   step: LessonStep;
   content: LessonStep["content"];
   exercise?: GeneratedExercise | null;
-  assessed?: boolean;
 }) {
   const presentation = exercise ? resolveExercisePresentation(exercise) : null;
 
@@ -734,13 +821,22 @@ function ContentScene({
   if (presentation?.showEquationOnly) return <p className="equation-card">{content.equation}</p>;
   if (presentation?.showSequence) return <SequenceScene sequence={content.sequence ?? []} />;
   if (presentation?.showPartWholeDiagram) {
-    const findMissingPart = ["part-whole-missing-part-v1", "number-bond-missing-part-v1"].includes(step.assessment?.generatorId ?? "");
+    if (step.representation === "number-bond" && content.numberBond) {
+      return (
+        <NumberBond bond={{
+          ...content.numberBond,
+          whole: isPresentationFieldHidden(content, "total") ? "?" : content.numberBond.whole,
+          partA: isPresentationFieldHidden(content, "groupA") ? "?" : content.numberBond.partA,
+          partB: isPresentationFieldHidden(content, "groupB") ? "?" : content.numberBond.partB,
+        }} />
+      );
+    }
     return (
       <div className="part-whole-scene part-whole-static">
-        <div className="whole-label"><span>Whole</span><strong>{findMissingPart ? content.total : "?"}</strong></div>
+        <div className="whole-label"><span>Whole</span><strong>{presentedMathValue(content, "total")}</strong></div>
         <div className="part-grid">
-          <div className="part-card"><span>Part</span><strong>{content.groupA}</strong></div>
-          <div className="part-card"><span>Part</span><strong>{content.groupB}</strong></div>
+          <div className="part-card"><span>Part</span><strong>{presentedMathValue(content, "groupA")}</strong></div>
+          <div className="part-card"><span>Part</span><strong>{presentedMathValue(content, "groupB")}</strong></div>
         </div>
       </div>
     );
@@ -754,20 +850,20 @@ function ContentScene({
     const definition = { mode: "number-line-placement" as const, ...content.numberLine, targetValue: content.targetValue ?? content.numberLine.minimum };
     return <NumberLine definition={definition} disabled onChange={() => undefined} value={definition.targetValue} />;
   }
-  const partWholeGenerator = ["part-whole-missing-part-v1", "number-bond-missing-part-v1"].includes(step.assessment?.generatorId ?? "");
+  if (!exercise && step.representation === "number-bond" && content.numberBond) {
+    return <NumberBond bond={content.numberBond} />;
+  }
   if (
     content.groupA !== undefined &&
     content.total !== undefined &&
-    ((!exercise && step.representation === "part-whole") ||
-      partWholeGenerator)
+    step.representation === "part-whole"
   ) {
-    const hideSecondPart = assessed && partWholeGenerator;
     return (
       <div className="part-whole-scene part-whole-static">
-        <div className="whole-label"><span>Whole</span><strong>{content.total}</strong></div>
+        <div className="whole-label"><span>Whole</span><strong>{presentedMathValue(content, "total")}</strong></div>
         <div className="part-grid">
-          <div className="part-card"><span>Known part</span><strong>{content.groupA}</strong></div>
-          <div className="part-card part-card-missing"><span>Other part</span><strong>{hideSecondPart ? "?" : content.groupB}</strong></div>
+          <div className="part-card"><span>Known part</span><strong>{presentedMathValue(content, "groupA")}</strong></div>
+          <div className="part-card part-card-missing"><span>Other part</span><strong>{presentedMathValue(content, "groupB")}</strong></div>
         </div>
       </div>
     );
@@ -775,21 +871,25 @@ function ContentScene({
   if (content.groupA !== undefined && content.groupB !== undefined) {
     return (
       <div className="assessment-groups">
-        <ObjectGroup quantity={content.groupA} label={`First group: ${content.groupA}`} />
+        <ObjectGroup quantity={content.groupA} label={objectGroupAccessibleLabel(content, "groupA", `First group: ${content.groupA}`)} />
         <span aria-hidden="true">{content.relationship === "compare" ? "compared with" : "+"}</span>
-        <ObjectGroup quantity={content.groupB} label={`Second group: ${content.groupB}`} tone="mint" />
+        <ObjectGroup quantity={content.groupB} label={objectGroupAccessibleLabel(content, "groupB", `Second group: ${content.groupB}`)} tone="mint" />
         {content.equation && <strong>{content.equation}</strong>}
       </div>
     );
   }
   if (step.representation === "numerals" && content.quantity !== undefined) {
+    if (isPresentationFieldHidden(content, "quantity")) return null;
     return <p className="numeral-card" aria-label={`Numeral ${content.quantity}`}>{content.quantity}</p>;
   }
   if (content.quantity !== undefined) {
+    if (content.quantity === 0) {
+      return <div aria-label="Empty collection of objects" className="empty-collection">Empty collection</div>;
+    }
     return (
       <ObjectGroup
         arrangement={content.arrangement}
-        label={`${content.quantity} sparks`}
+        label={objectGroupAccessibleLabel(content, "quantity", `${content.quantity} sparks`)}
         quantity={content.quantity}
       />
     );

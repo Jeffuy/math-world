@@ -17,14 +17,15 @@ npm run build
 
 - **Curriculum tests** cover graph validity, branching, concept metadata, and prerequisite thresholds.
 - **Lesson tests** validate teaching purposes, explanation/worked-example data, hint ladders, generator-response compatibility, direct-evidence gates, consolidation, and separate varied review steps.
-- **Exercise tests** cover all six response modes, deterministic generation, numeric normalisation, interaction-history validation, sequence construction, part-whole relationships, mathematical number-line positions and endpoints, presentation fidelity, transfer eligibility, and misconception diagnosis.
+- **Exercise tests** cover all six response modes, deterministic generation, answer masking, prompt leakage, choice-position variation, interaction gates, numeric normalisation, interaction-history validation, sequence construction, part-whole and number-bond relationships, mathematical number-line positions and endpoints, presentation fidelity, transfer eligibility, and misconception diagnosis.
 - **Mastery tests** distinguish guided, independent, transfer, recovery, delayed-review, and hint-strength evidence. Immediate work may establish proficiency but never retained mastery.
 - **Session tests** cover prerequisite blocking, bounded XP, retry behaviour, fresh delayed review, persisted step and seed cursors, completed-step tracking, and duplicate-completion protection.
 - **Storage tests** cover schema-version-five round trips, conservative legacy migration, placement-outcome normalisation, and malformed fallback.
 - **Foundation tests** assert standard Next.js scripts and the absence of Sites, Vinext, Vite, Wrangler, Cloudflare Worker, and OpenAI hosting configuration.
 - **Route tests** start the built application with `next start`, request all three public routes, and assert meaningful English HTML with no authentication gate.
 - **Language tests** require language metadata and scan beginner-facing components for internal product or pedagogy-system terminology.
-- **Catalog tests** validate 1,879 nodes, references, acyclic prerequisites, kind/status separation, authored skill descriptions, implementation truth, academic aliases, 14 available mappings, and named coverage across major mathematical fields.
+- **Catalog tests** validate 1,879 nodes, references, acyclic prerequisites, kind/status separation, authored skill descriptions, implementation truth, academic aliases, 16 available mappings, and named coverage across major mathematical fields.
+- **Assessment-integrity tests** verify that target numbers are not printed in production prompts, hidden values render as unknown, accessible labels do not contain hidden values, dynamic answer positions vary by seed, and no initialized control counts as a learner response.
 - **Placement tests** distinguish failed from not-testable skills, exercise parallel branches, preserve zero-XP provisional proficiency, persist the frontier, and verify persistent subitising neither counts as direct placement evidence nor blocks independent roots.
 
 ## Manual browser checks
@@ -39,7 +40,7 @@ When learning UI changes, verify the following in a local browser:
 6. continue, refresh, and verify the next lesson step and deterministic seed survive;
 7. finish a teaching journey and confirm the next activity is focused consolidation rather than the first teaching step;
 8. test choice, numeric input, touch sequence, ordered sequence, part-whole build, and number-line placement;
-9. confirm the guided recommendation is primary, then explore among all 14 journeys from the secondary library;
+9. confirm the guided recommendation is primary, then explore among all 16 journeys from the secondary library;
 10. complete numeric submission, sequence movement, part movement, and number-line adjustment with keyboard only;
 11. inspect a narrow mobile viewport for clipping and target size;
 12. enable reduced motion and confirm every state change remains understandable.
@@ -50,6 +51,11 @@ When learning UI changes, verify the following in a local browser:
 17. inspect curriculum branch/module browsing, skill prerequisites, and unlocks at desktop and narrow mobile widths;
 18. verify pointer and touch number-line placement, including both endpoints;
 19. inspect a placed skill after its delayed review becomes due and confirm placement never created retained mastery.
+20. play all 16 journeys, including Zero and Equality, and verify name-to-symbol numeral prompts, gated conservation, complete Number Bonds, and an initially unselected number line;
+21. inspect dynamic accessible names for assessed quantities and hidden whole/part values;
+22. check the changed interactions at 390px and with reduced motion.
+
+The central integrity review question is: can the learner answer correctly without demonstrating the intended capability because the prompt, position, initial state, visual, payload, or accessible name gives something away? Fix any clear yes before release.
 
 ## Performance guardrails
 

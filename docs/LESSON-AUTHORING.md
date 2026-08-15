@@ -125,6 +125,23 @@ Assessment mode alone does not establish evidence quality. Ask whether the respo
 
 Document both the strong evidence and tempting weak substitutes in the teaching specification.
 
+## Assessment integrity
+
+Given information and answer information must be explicitly separated. A learner must never receive the correct response unintentionally through the prompt, fixed answer position, initial control state, representation, generated payload, hidden text, or accessible name.
+
+For every independent, transfer, placement, and delayed-review task:
+
+- declare answer-bearing presentation fields in typed `hiddenFields` and render them as `?`, a blank, or a non-leaking equivalent before representation branching;
+- use the same masking rule for visible and programmatic labels;
+- shuffle generated choices deterministically when position could predict correctness;
+- start response controls without a valid submitted value and require an intentional construction or selection;
+- declare `requiresInteractionBeforeResponse` when a transformation or experiment is part of the evidence;
+- keep worked-example values out of fresh assessment state.
+
+Guided support may reveal more, but the support must be deliberate and its evidence quality honest. Do not infer secrecy in React from generator names. Review each generated task by asking whether it can be answered correctly without demonstrating the intended capability.
+
+Number Bonds and Missing Parts are separate constructs. Number Bonds identifies the whole, identifies both parts, and matches complete known relationships to complete bond diagrams. Finding an unknown part belongs to the future Missing Parts skill.
+
 ## Deterministic generation and validation
 
 All assessed exercises must be generated deterministically from the lesson seed and step. A saved seed must reproduce the same mathematical task after a reload.

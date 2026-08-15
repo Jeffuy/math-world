@@ -76,7 +76,21 @@ export const misconceptions: Misconception[] = [
     title: "One whole connects to both parts",
     diagnosis: "The learner may read the circles as an arbitrary shape instead of a whole-and-parts relationship.",
     remediation: "Join the two part amounts and check that they make the number in the whole circle.",
-    representation: "part-whole",
+    representation: "number-bond",
+  },
+  {
+    id: "zero-is-unknown",
+    title: "Zero is a known number",
+    diagnosis: "The learner may confuse an empty quantity with missing information or believe zero is not a number.",
+    remediation: "Compare 0, which names none in a collection, with ?, which leaves the value unknown.",
+    representation: "numerals",
+  },
+  {
+    id: "equality-answer-next",
+    title: "Equals means same value",
+    diagnosis: "The learner may read the equals sign as a command to calculate or as an arrow toward an answer.",
+    remediation: "Find the value on each side separately and check whether the two values are the same.",
+    representation: "equation",
   },
 ];
 

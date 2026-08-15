@@ -12,7 +12,7 @@ Playfulness should lower anxiety and invite experimentation. It must never repla
 2. Learners should see, touch, discover, practise with support, practise independently, explain or predict, transfer, review, and eventually master an idea.
 3. Learning is mastery-based, not completion-based.
 4. Skills form a prerequisite graph of mathematical ideas, not a flat list of arbitrary number ranges.
-5. Representations are part of the mathematics. Lessons should connect objects, structured dots, part-whole diagrams, stories, numerals, equations, and number lines deliberately.
+5. Representations are part of the mathematics. Lessons should connect objects, structured dots, part-whole diagrams, number bonds, stories, numerals, equations, and number lines deliberately.
 6. A skill describes a concept. Generator difficulty describes quantity range, visual support, reasoning steps, transfer distance, and symbolic load separately.
 7. XP measures effort; mastery measures evidence.
 8. Guided, independent, transfer, misconception-recovery, and delayed-review responses are different kinds of evidence.
@@ -27,14 +27,15 @@ Playfulness should lower anxiety and invite experimentation. It must never repla
 17. Evidence should come from the learner behaviour that demonstrates the concept: touching each object once, constructing an order, building parts, or producing a number when those are the intended capabilities.
 18. Mathematical complexity and language complexity are separate. Foundation mathematics uses visual or minimal, age-neutral language; formal names follow the experienced idea.
 19. The active learning graph contains implemented journeys. The public curriculum atlas is a broader, explicitly status-labelled roadmap and must never make planned content appear playable.
+20. Given information and answer information must be explicitly separated in prompts, representations, controls, and accessibility text.
 
 ## Current foundation
 
 The current foundation includes:
 
-- a 23-concept prerequisite graph spanning quantity, numerals, part-whole reasoning, early operations, and place-value foundations;
-- 14 complete journeys at `/learn`, extending the six original foundations with quantity conservation, numeral recognition, quantity comparison, numeral-to-quantity matching, number order, number-line placement, equivalent decompositions, and number bonds;
-- reusable explanation, worked-example, object, rearrangement, touch-count, ordered-sequence, part-whole, group-combining, number-line, numeric-input, choice, reflection, and teach-the-mascot interactions;
+- a 25-concept prerequisite graph spanning quantity, numerals, part-whole reasoning, early operations, and place-value foundations;
+- 16 complete journeys at `/learn`, including zero as an empty quantity, equality as same value, and a representation-focused Number Bonds journey;
+- reusable explanation, worked-example, numeral-gallery, object-removal, rearrangement, touch-count, ordered-sequence, part-whole, number-bond, group-combining, number-line, numeric-input, choice, reflection, and teach-the-mascot interactions;
 - data-defined teaching purposes, representations, response modes, difficulty, evidence quality, progressive hints, and misconception targets;
 - deterministic assessed exercises, device-local progress, and separate effort and mastery systems.
 - a brief-visual subitising interaction with a persistent-view accessibility alternative whose evidence is classified honestly;

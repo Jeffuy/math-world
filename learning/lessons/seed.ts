@@ -5,6 +5,7 @@ import { compareQuantitiesLesson } from "@/learning/lessons/compare-quantities";
 import { connectNumeralsQuantitiesLesson } from "@/learning/lessons/connect-numerals-quantities";
 import { composeDecomposeLesson } from "@/learning/lessons/compose-decompose";
 import { equivalentDecompositionsLesson } from "@/learning/lessons/equivalent-decompositions";
+import { equalityLesson } from "@/learning/lessons/equality";
 import { numberBondsLesson } from "@/learning/lessons/number-bonds";
 import { numberLineIntuitionLesson } from "@/learning/lessons/number-line-intuition";
 import { oneToOneLesson } from "@/learning/lessons/one-to-one";
@@ -13,6 +14,7 @@ import { quantityConservationLesson } from "@/learning/lessons/quantity-conserva
 import { recogniseNumeralsLesson } from "@/learning/lessons/recognise-numerals";
 import { stableCountingOrderLesson } from "@/learning/lessons/stable-counting-order";
 import { subitizingLesson } from "@/learning/lessons/subitizing";
+import { zeroLesson } from "@/learning/lessons/zero";
 
 export const seedLessons: Lesson[] = [
   subitizingLesson,
@@ -21,6 +23,7 @@ export const seedLessons: Lesson[] = [
   recogniseNumeralsLesson,
   compareQuantitiesLesson,
   cardinalityLesson,
+  zeroLesson,
   quantityConservationLesson,
   connectNumeralsQuantitiesLesson,
   orderNumbersLesson,
@@ -28,6 +31,7 @@ export const seedLessons: Lesson[] = [
   composeDecomposeLesson,
   equivalentDecompositionsLesson,
   numberBondsLesson,
+  equalityLesson,
   additionCombiningLesson,
 ];
 

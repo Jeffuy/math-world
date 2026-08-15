@@ -260,6 +260,25 @@ button.math-object:hover { background: rgba(255,255,255,.7); }
 .move-controls { display: flex; justify-content: center; gap: 9px; }
 .part-whole-static { max-width: 520px; margin-inline: auto; }
 .part-whole-static .part-card { min-height: 82px; display: grid; place-content: center; }
+.number-bond { position: relative; display: grid; justify-items: center; gap: 54px; width: min(360px, 100%); margin: 8px auto; }
+.number-bond-links { position: absolute; top: 56px; width: 240px; height: 80px; overflow: visible; }
+.number-bond-links path { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-width: 4; }
+.number-bond-node { position: relative; z-index: 1; display: grid; place-items: center; min-width: 86px; min-height: 72px; padding: 8px 14px; border: 2px solid var(--ink); border-radius: 50%; background: #fff8f0; text-align: center; }
+.number-bond-node span { color: var(--muted); font-size: 11px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+.number-bond-node strong { font-size: 25px; }
+.number-bond-node-mint { background: var(--mint); }
+.number-bond-parts { display: flex; justify-content: space-between; width: min(300px, 100%); }
+.answer-button .number-bond { gap: 36px; transform: scale(.78); transform-origin: center; margin-block: -14px; }
+.answer-button .number-bond-links { top: 53px; transform: scale(.78); }
+.answer-button .number-bond-node { min-width: 72px; min-height: 62px; }
+.answer-choice-label { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+.choice-object-group { display: grid; gap: 6px; font-size: 22px; }
+.empty-collection { display: grid; place-items: center; min-height: 110px; border: 2px dashed var(--line); border-radius: 12px; color: var(--muted); font-weight: 800; }
+.numeral-gallery { display: grid; gap: 16px; }
+.numeral-pair-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)); gap: 10px; }
+.numeral-pair { display: grid; gap: 4px; min-height: 82px; place-content: center; border: 1px solid var(--line); border-radius: 10px; background: white; text-align: center; }
+.numeral-pair strong { font-size: 28px; }
+.numeral-pair span { color: var(--muted); font-weight: 750; }
 .part-card-missing { border-style: dashed; background: #eff8f3; }
 
 .combine-groups, .assessment-groups { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
@@ -304,6 +323,9 @@ button.math-object:hover { background: rgba(255,255,255,.7); }
 .number-line-value strong { min-width: 42px; padding: 4px 10px; border-radius: 8px; background: var(--mint); color: var(--ink); font-size: 22px; text-align: center; }
 .number-line-track-wrap { position: relative; padding: 0 10px 34px; }
 .number-line-track-wrap input { position: relative; z-index: 2; width: 100%; min-height: 44px; margin: 0; accent-color: var(--coral); cursor: pointer; }
+.number-line-track-wrap input.number-line-unselected { opacity: .42; }
+.number-line-track-wrap input.number-line-unselected::-webkit-slider-thumb { opacity: 0; }
+.number-line-track-wrap input.number-line-unselected::-moz-range-thumb { opacity: 0; }
 .number-line-track-wrap input:focus-visible { outline: 3px solid rgba(224,107,79,.25); outline-offset: 4px; }
 .number-line-ticks { position: absolute; inset: 29px 10px auto; display: flex; justify-content: space-between; margin: 0; padding: 0; list-style: none; border-top: 3px solid var(--ink); }
 .number-line-ticks li { position: relative; width: 1px; }

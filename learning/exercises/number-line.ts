@@ -8,10 +8,11 @@ export function numberLineValues(
 }
 
 export function adjustNumberLineValue(
-  value: number,
+  value: number | null,
   direction: -1 | 1,
   definition: Pick<NumberLinePlacementResponseDefinition, "minimum" | "maximum" | "step">,
 ): number {
+  if (value === null) return definition.minimum;
   return Math.min(definition.maximum, Math.max(definition.minimum, value + direction * definition.step));
 }
 
