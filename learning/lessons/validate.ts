@@ -167,6 +167,8 @@ function isResponseCompatible(step: Lesson["steps"][number]): boolean {
     "part-whole-missing-part-v1": ["choice", "numeric-input"],
     "part-whole-build-v1": ["part-whole-build"],
     "addition-combining-v1": ["choice", "numeric-input"],
+    "addition-increasing-v1": ["numeric-input", "number-line-placement"],
+    "groups-of-ten-v1": ["ten-unit-build"],
     "quantity-conservation-v1": ["choice"],
     "numeral-recognition-v1": ["choice"],
     "quantity-comparison-v1": ["choice"],
@@ -182,6 +184,7 @@ function isResponseCompatible(step: Lesson["steps"][number]): boolean {
     "touch-sequence": ["question", "touch-count"],
     "ordered-sequence": ["question"],
     "part-whole-build": ["question", "part-whole-builder"],
+    "ten-unit-build": ["question", "regroup-ten"],
     "number-line-placement": ["question"],
   };
   return (

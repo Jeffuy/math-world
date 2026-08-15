@@ -11,16 +11,6 @@ const playable = (
   description: string,
 ): WorldStage => ({ id, skillId, lessonId, kind: "playable", x, y, regionId, landmark, description });
 
-const future = (
-  id: string,
-  skillId: string,
-  x: number,
-  y: number,
-  regionId: string,
-  landmark: string,
-  description: string,
-): WorldStage => ({ id, skillId, lessonId: null, kind: "future", x, y, regionId, landmark, description });
-
 const visualRoute = (pathId: string, ...points: Array<[number, number]>): WorldPathRoute => ({
   pathId,
   waypoints: points.map(([x, y]) => ({ x, y })),
@@ -58,9 +48,9 @@ export const countingWilds: WorldDefinition = {
     playable("stage-number-bonds", "skill-number-bonds", "lesson-number-bonds", 1070, 610, "splitstone-caverns", "Bondstone Arch", "Read how a complete number bond connects one whole and two parts."),
     playable("stage-equality", "skill-equality", "lesson-understand-equality", 1235, 625, "operation-clearing", "The Balance Gate", "Recognise when two sides have the same value."),
     playable("stage-addition", "skill-addition-as-combining", "lesson-addition-combining-studio", 1315, 785, "operation-clearing", "Meeting Place", "Join two groups to make one total."),
-    future("stage-missing-parts", "skill-missing-parts", 1490, 650, "operation-clearing", "Veiled Split Gate", "A future path for finding an unknown part."),
-    future("stage-addition-increasing", "skill-addition-as-increasing", 1490, 820, "operation-clearing", "Growing Trail", "A future path where a quantity increases."),
-    future("stage-groups-ten", "skill-groups-of-ten", 1450, 470, "number-trail", "Tenstone Pass", "A future path toward groups of ten."),
+    playable("stage-missing-parts", "skill-missing-parts", "lesson-missing-parts", 1490, 650, "splitstone-caverns", "Veiled Split Gate", "Find the determined part hidden behind the veil."),
+    playable("stage-addition-increasing", "skill-addition-as-increasing", "lesson-addition-increasing", 1490, 820, "operation-clearing", "Growing Trail", "Follow one quantity as more joins and it grows."),
+    playable("stage-groups-ten", "skill-groups-of-ten", "lesson-groups-of-ten", 1450, 470, "number-trail", "Tenstone Pass", "Regroup ten individual ones as one unit of ten."),
   ],
   landmarks: [
     { id: "landmark-village", label: "Symbol Village", x: 450, y: 105, kind: "village" },

@@ -42,6 +42,9 @@ const labels: Record<string, string> = {
   "skill-number-bonds": "Read a number bond",
   "skill-equality": "See when values are equal",
   "skill-addition-as-combining": "Join two groups",
+  "skill-missing-parts": "Find a missing part",
+  "skill-addition-as-increasing": "Grow one quantity",
+  "skill-groups-of-ten": "Build one ten",
 };
 
 export const placementChallengeCount = seedLessons.length;

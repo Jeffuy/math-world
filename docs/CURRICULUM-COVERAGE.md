@@ -4,7 +4,7 @@
 
 This document records how Mathworld's planned mathematics map was checked for missing fields. The catalog is comprehensive at the named-field and normal course-topic level; it is not a claim that mathematics is finished, that every theorem is already a node, or that planned topics have lessons.
 
-The audited atlas remains fixed at 1,879 nodes for this content milestone. Coverage is not production readiness: a catalog topic may only name an area, a future catalog skill records a concrete teachable intent, and an available skill must map to a real active skill and lesson. The first number-sense region now has 14 such available mappings. No advanced nodes were added merely to increase the count.
+The audited atlas contains 1,880 nodes for this content milestone. Coverage is not production readiness: a catalog topic may only name an area, a future catalog skill records a concrete teachable intent, and an available skill must map to a real active skill and lesson. The first number-sense region now has 19 such available mappings. The one added node records the newly implemented Groups of Ten capability; no advanced nodes were added merely to increase the count.
 
 The audit was run on 2026-08-12 against:
 

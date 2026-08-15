@@ -34,11 +34,11 @@ Playfulness should lower anxiety and invite experimentation. It must never repla
 The current foundation includes:
 
 - a 25-concept prerequisite graph spanning quantity, numerals, part-whole reasoning, early operations, and place-value foundations;
-- 16 complete journeys at `/learn`, including zero as an empty quantity, equality as same value, and a representation-focused Number Bonds journey;
-- reusable explanation, worked-example, numeral-gallery, object-removal, rearrangement, touch-count, ordered-sequence, part-whole, number-bond, group-combining, number-line, numeric-input, choice, reflection, and teach-the-mascot interactions;
+- 19 complete journeys at `/learn`, including Missing Parts, Addition as Increasing, and Groups of Ten alongside zero, equality, and Number Bonds;
+- reusable explanation, worked-example, numeral-gallery, object-removal, rearrangement, touch-count, ordered-sequence, part-whole, number-bond, group-combining, group-increasing, ten-regrouping, number-line, numeric-input, choice, reflection, and teach-the-mascot interactions;
 - data-defined teaching purposes, representations, response modes, difficulty, evidence quality, progressive hints, and misconception targets;
 - deterministic assessed exercises, device-local progress, and separate effort and mastery systems.
-- an original first adventure map at `/world`, where The Counting Wilds turns the real 16-lesson graph into connected, branching, replayable geography;
+- an original first adventure map at `/world`, where The Counting Wilds turns the real 19-lesson graph into connected, branching, replayable geography;
 - reusable Pip explorer states, mathematical Mibble collections, and a restrained supporting cast used across world-aware lesson environments;
 - a brief-visual subitising interaction with a persistent-view accessibility alternative whose evidence is classified honestly;
 - graph-aware foundation placement that checks independent roots separately, skips only dependants whose foundations are uncertain, and never grants retained mastery;

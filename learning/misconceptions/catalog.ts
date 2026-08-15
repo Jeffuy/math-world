@@ -92,6 +92,27 @@ export const misconceptions: Misconception[] = [
     remediation: "Find the value on each side separately and check whether the two values are the same.",
     representation: "equation",
   },
+  {
+    id: "missing-part-repeats-known-part",
+    title: "The known part is not the missing part",
+    diagnosis: "The learner may copy the visible part instead of finding what completes the stated whole.",
+    remediation: "Keep the whole fixed, mark the known part, and count on until every item in the whole is accounted for.",
+    representation: "part-whole",
+  },
+  {
+    id: "increase-counts-only-arrivals",
+    title: "Keep the starting quantity",
+    diagnosis: "The learner may report only the amount that arrived instead of the quantity after it increased.",
+    remediation: "Begin with the starting amount and count forward once for each new arrival.",
+    representation: "objects",
+  },
+  {
+    id: "ten-unit-changes-quantity",
+    title: "One ten still contains ten ones",
+    diagnosis: "The learner may treat a unit label of one as if nine of the original objects disappeared.",
+    remediation: "Look inside the band and account for each of the ten original ones before and after regrouping.",
+    representation: "ten-unit",
+  },
 ];
 
 const misconceptionById = new Map(

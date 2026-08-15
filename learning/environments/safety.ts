@@ -10,8 +10,8 @@ export function environmentPresentationSafety(input: {
   const { environment, step, exercise } = input;
   const isAssessment = Boolean(exercise ?? step.assessment);
   const responseMode = exercise?.response.mode ?? step.assessment?.responseMode;
-  const countSensitive = ["numeric-input", "touch-sequence", "part-whole-build"].includes(responseMode ?? "") ||
-    ["touch-count", "remove-to-zero", "rearrange", "part-whole-builder", "combine-groups"].includes(step.interaction);
+  const countSensitive = ["numeric-input", "touch-sequence", "part-whole-build", "ten-unit-build"].includes(responseMode ?? "") ||
+    ["touch-count", "remove-to-zero", "rearrange", "part-whole-builder", "combine-groups", "increase-group", "regroup-ten"].includes(step.interaction);
   const hasHiddenMathematics = Boolean((exercise?.payload ?? step.content).hiddenFields?.length);
   const useCreatureActors = shouldUseCreatureActors(environment, step, exercise);
   return {
@@ -46,6 +46,8 @@ function actorUseFor(step: LessonStep): MathematicalActorUse | null {
   if (step.interaction === "rearrange") return "transformation";
   if (step.interaction === "part-whole-builder" || step.assessment?.responseMode === "part-whole-build") return "part-whole";
   if (step.interaction === "combine-groups") return "combining";
+  if (step.interaction === "increase-group") return "increasing";
+  if (step.interaction === "regroup-ten" || step.assessment?.responseMode === "ten-unit-build") return "grouping-ten";
   if (["touch-count", "remove-to-zero", "question", "select-answer", "notice", "explanation", "worked-example"].includes(step.interaction)) return "concrete-objects";
   return null;
 }

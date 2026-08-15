@@ -430,7 +430,7 @@ function isValidationResult(value: unknown): value is ValidationResult {
     (value.issue === undefined || [
       "empty", "too-small", "too-large", "skipped-object", "repeated-object",
       "unexpected-object", "missing-item", "repeated-item", "wrong-order",
-      "invalid-total", "duplicate-decomposition", "invalid-position", "invalid-response",
+      "invalid-total", "duplicate-decomposition", "invalid-unit", "invalid-position", "invalid-response",
     ].includes(String(value.issue))) &&
     (value.misconceptionId === undefined || typeof value.misconceptionId === "string")
   );
@@ -475,6 +475,9 @@ function isLearnerResponse(value: unknown): value is LearnerResponse {
   }
   if (value.mode === "number-line-placement") {
     return typeof value.value === "number" && Number.isFinite(value.value);
+  }
+  if (value.mode === "ten-unit-build") {
+    return typeof value.onesInUnit === "number" && Number.isSafeInteger(value.onesInUnit) && value.onesInUnit >= 0;
   }
   return (
     value.mode === "part-whole-build" &&

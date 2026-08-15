@@ -60,7 +60,7 @@ test("the curriculum atlas renders truthful roadmap status without an authentica
   assert.match(html, /From first quantities to the/);
   assert.match(html, /Available now/);
   assert.match(html, /Research frontier/);
-  assert.match(html, /1,879/);
+  assert.match(html, /1,880/);
   assert.match(html, /Search mathematics/);
   assert.doesNotMatch(html, /sign in|create account|password/i);
 });

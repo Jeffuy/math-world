@@ -16,7 +16,7 @@ The graph validator rejects duplicate IDs, repeated or missing prerequisite refe
 
 ## Foundation concept map
 
-The seed map contains 25 concepts. Sixteen have released journeys; the remaining concepts preserve near-term mathematical structure without claiming lesson content.
+The seed map contains 25 concepts. Nineteen have released journeys; the remaining concepts preserve near-term mathematical structure without claiming lesson content.
 
 ```text
 Counting roots -> cardinality [journey]
@@ -38,13 +38,15 @@ compose and decompose + connect numerals and quantities
 equivalent decompositions + connect numerals and quantities
   -> understand equality [journey]
 compose and decompose + understand equality
-  -> missing parts [coming soon]
+  -> missing parts [journey]
 
 compose and decompose -> addition as combining [journey]
-number bonds + order numbers -> compose groups of ten [coming soon]
+addition as combining + order numbers
+  -> addition as increasing [journey]
+number bonds + order numbers -> compose groups of ten [journey]
 ```
 
-The three counting foundations are parallel roots; none is fabricated as a prerequisite of another. Cardinality requires evidence from all three. Written numeral recognition remains a separate root and combines with cardinality before Zero or numeral-to-quantity mapping. Quantity comparison is also an independent root. Number ordering requires both comparison and meaningful numeral-to-quantity connection. Number-line intuition then requires both number order and an understood zero reference. Equality follows meaningful numerals and equivalent complete decompositions; it precedes future missing-value and equation-heavy work. Number Bonds records complete whole-and-parts relationships and does not depend on, or assess, Missing Parts. Concepts without full teaching content remain `coming-soon`.
+The three counting foundations are parallel roots; none is fabricated as a prerequisite of another. Cardinality requires evidence from all three. Written numeral recognition remains a separate root and combines with cardinality before Zero or numeral-to-quantity mapping. Quantity comparison is also an independent root. Number ordering requires both comparison and meaningful numeral-to-quantity connection. Number-line intuition then requires both number order and an understood zero reference. Equality and complete composition/decomposition precede Missing Parts. Number Bonds records complete whole-and-parts relationships and does not depend on, or assess, Missing Parts. Addition as Increasing follows both the combining meaning and number order; Groups of Ten follows Number Bonds and number order. Concepts without full teaching content remain `coming-soon`.
 
 ## Lesson authoring boundary
 

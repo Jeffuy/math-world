@@ -142,7 +142,7 @@ For every independent, transfer, placement, and delayed-review task:
 
 Guided support may reveal more, but the support must be deliberate and its evidence quality honest. Do not infer secrecy in React from generator names. Review each generated task by asking whether it can be answered correctly without demonstrating the intended capability.
 
-Number Bonds and Missing Parts are separate constructs. Number Bonds identifies the whole, identifies both parts, and matches complete known relationships to complete bond diagrams. Finding an unknown part belongs to the future Missing Parts skill.
+Number Bonds and Missing Parts are separate constructs. Number Bonds identifies the whole, identifies both parts, and matches complete known relationships to complete bond diagrams. Missing Parts requires producing an unknown part from a known whole and visible part without assuming subtraction notation.
 
 ## Deterministic generation and validation
 

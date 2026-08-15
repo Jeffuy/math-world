@@ -15,3 +15,18 @@ export function combineCreatureActors(groupA: number, groupB: number, prefix = "
   return { first, second, combined: [...first, ...second] };
 }
 
+export function increaseCreatureActors(start: number, change: number, prefix = "mibble") {
+  const existing = creatureActorIds(start, prefix);
+  const arrivals = creatureActorIds(change, prefix, existing.length);
+  return { existing, arrivals, increased: [...existing, ...arrivals] };
+}
+
+export function regroupTenActors(total: number, onesInUnit: number, prefix = "mibble") {
+  const all = creatureActorIds(total, prefix);
+  const safeOnesInUnit = Math.max(0, Math.min(10, Math.floor(onesInUnit), all.length));
+  return {
+    all,
+    unit: all.slice(0, safeOnesInUnit),
+    loose: all.slice(safeOnesInUnit),
+  };
+}

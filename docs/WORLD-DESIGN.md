@@ -4,7 +4,7 @@
 
 Mathworld worlds turn the teachable skill graph into explorable geography. They are a navigation and orientation layer around the existing lesson, placement, progress, and mastery systems. A world may make a dependency memorable, but it does not teach, validate, unlock, or award anything by itself.
 
-World One is **The Counting Wilds**. It contains the 16 currently released foundation journeys and only three nearby future landmarks. Its regions are Arrival Meadow, Counting Grove, Symbol Village, Comparison Crossing, The Number Trail, Splitstone Caverns, and First Operation Clearing. They form one continuous map rather than separate pages.
+World One is **The Counting Wilds**. It contains 19 released foundation journeys. The former future landmarks at Veiled Split Gate, Growing Trail, and Tenstone Pass are now playable stages. Its regions are Arrival Meadow, Counting Grove, Symbol Village, Comparison Crossing, The Number Trail, Splitstone Caverns, and First Operation Clearing. They form one continuous map rather than separate pages.
 
 ## Sources of truth
 

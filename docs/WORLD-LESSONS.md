@@ -32,13 +32,13 @@ creatures / concrete objects
 → equations
 ```
 
-This is a choice by mathematical purpose, not a visual upgrade path. Mibbles support one-to-one counting, cardinality, comparison, zero, conservation, meaningful part-whole movement, concrete equality, and addition by combining. Structured dots remain in subitising and compact pattern checks. Number words, numeral cards, number bonds, equations, and the precise equally spaced number line remain abstract where that representation is the capability being learned or assessed.
+This is a choice by mathematical purpose, not a visual upgrade path. Mibbles support one-to-one counting, cardinality, comparison, zero, conservation, meaningful part-whole movement, concrete equality, addition by combining or increasing, and the initial regrouping of ten ones. A ten-unit band changes the visible grouping without removing, duplicating, or overlapping its ten individually countable actors. Structured dots remain in subitising and compact pattern checks. Number words, numeral cards, number bonds, equations, and the precise equally spaced number line remain abstract where that representation is the capability being learned or assessed.
 
 ## Mathematical and ambient actors
 
 A **mathematical actor** belongs to the lesson step. It has a stable actor ID, is included in the exercise interaction zone, and may be touched, marked, moved, split, or combined. `CreatureGroup` renders a derived state only; validation stays presentation-agnostic. Ordered touch history remains canonical, so touching an already marked Mibble records a repeat rather than toggling the first touch away. Split and combine helpers preserve actor identity and total cardinality.
 
-An **ambient actor** is decorative, inaccessible, and outside the mathematical group. Ambient Mibbles never carry `data-math-creature`, never enter a learner response, and are hidden for assessments and other count-sensitive screens. The Empty Clearing authors no ambient actors at all.
+An **ambient actor** is decorative, inaccessible, and outside the mathematical group. Ambient Mibbles never carry `data-math-creature`, never enter a learner response, and are hidden for assessments and other count-sensitive screens. The Empty Clearing authors no ambient actors at all. Increasing and ten-regrouping helpers preserve stable actor IDs across every visible state.
 
 ## Environment and answer safety
 

@@ -7,6 +7,7 @@ export type RepresentationKind =
   | "numerals"
   | "part-whole"
   | "number-bond"
+  | "ten-unit"
   | "story"
   | "equation"
   | "number-line";
@@ -82,6 +83,8 @@ export type LessonInteractionKind =
   | "part-whole-builder"
   | "number-line-explore"
   | "combine-groups"
+  | "increase-group"
+  | "regroup-ten"
   | "question"
   | "select-answer"
   | "teach-mascot"
@@ -93,6 +96,7 @@ export type ResponseMode =
   | "touch-sequence"
   | "ordered-sequence"
   | "part-whole-build"
+  | "ten-unit-build"
   | "number-line-placement";
 
 export type EvidenceQuality = "supporting" | "direct";
@@ -123,7 +127,9 @@ export type PresentationField =
   | "groupA"
   | "groupB"
   | "total"
-  | "targetValue";
+  | "targetValue"
+  | "startValue"
+  | "changeValue";
 
 export interface NumberBondContent {
   whole: number;
@@ -161,6 +167,11 @@ export interface LessonStepContent {
   groupA?: number;
   groupB?: number;
   total?: number;
+  startValue?: number;
+  changeValue?: number;
+  onesPerTen?: number;
+  tenUnits?: number;
+  tenUnitState?: "ones" | "bundled" | "equivalence";
   arrangement?: "scattered" | "line" | "circle" | "five-frame";
   alternateArrangement?: "scattered" | "line" | "circle" | "five-frame";
   story?: string;
@@ -190,7 +201,7 @@ export interface LessonStepContent {
     maximum: number;
     step: number;
   };
-  relationship?: "compare" | "combine";
+  relationship?: "compare" | "combine" | "missing-part" | "increase" | "regroup-ten";
 }
 
 export interface StepAssessment {
@@ -275,6 +286,14 @@ export interface NumberLinePlacementResponseDefinition {
   maximum: number;
   targetValue: number;
   step: number;
+  startValue?: number;
+  moveBy?: number;
+}
+
+export interface TenUnitBuildResponseDefinition {
+  mode: "ten-unit-build";
+  totalOnes: number;
+  onesPerUnit: 10;
 }
 
 export type ResponseDefinition =
@@ -283,6 +302,7 @@ export type ResponseDefinition =
   | TouchSequenceResponseDefinition
   | OrderedSequenceResponseDefinition
   | PartWholeResponseDefinition
+  | TenUnitBuildResponseDefinition
   | NumberLinePlacementResponseDefinition;
 
 export type LearnerResponse =
@@ -295,6 +315,7 @@ export type LearnerResponse =
   | { mode: "touch-sequence"; touchHistory: string[] }
   | { mode: "ordered-sequence"; values: string[] }
   | { mode: "part-whole-build"; partA: number; partB: number }
+  | { mode: "ten-unit-build"; onesInUnit: number }
   | { mode: "number-line-placement"; value: number };
 
 export interface GeneratedExercise {
@@ -331,6 +352,7 @@ export interface ValidationResult {
     | "wrong-order"
     | "invalid-total"
     | "duplicate-decomposition"
+    | "invalid-unit"
     | "invalid-position"
     | "invalid-response";
   misconceptionId?: string;

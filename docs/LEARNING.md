@@ -21,13 +21,14 @@ Assessment is not synonymous with multiple choice. Generated exercises declare o
 - `touch-sequence` for an ordered touch history that preserves repeated touches while presentation derives unique marked targets;
 - `ordered-sequence` for constructing mathematical order;
 - `part-whole-build` for composing a whole from manipulable parts;
+- `ten-unit-build` for regrouping exactly ten individually countable ones as one unit of ten;
 - `number-line-placement` for submitting a discrete mathematical value on a line, never a pixel coordinate.
 
-Domain validation normalises and evaluates the structured response. Numeric validation accepts safe equivalent forms such as `5` and `5.0` without evaluating expressions. Touch validation distinguishes skipped, repeated, and unexpected targets. Sequence validation distinguishes missing, repeated, and misplaced items. Part-whole validation checks the sum and, when requested, requires a decomposition different from the worked example.
+Domain validation normalises and evaluates the structured response. Numeric validation accepts safe equivalent forms such as `5` and `5.0` without evaluating expressions. Touch validation distinguishes skipped, repeated, and unexpected targets. Sequence validation distinguishes missing, repeated, and misplaced items. Part-whole validation checks the sum and, when requested, requires a decomposition different from the worked example. Ten-unit validation requires exactly ten ones in the unit while actor identity checks preserve the original quantity through regrouping.
 
 Touch history is never a toggle. A sequence such as `object-1, object-2, object-2, object-3` remains exactly that sequence in the response and attempt record. A reset begins a clearly new counting attempt; it does not retroactively clean submitted evidence.
 
-The 16 seed journeys use the full arc. Each lesson also owns a separate generated `reviewStep` that is not part of the immediate journey. “Master” is not a completion screen: it is a later state earned from a fresh delayed review.
+The 19 seed journeys use the full arc. Each lesson also owns a separate generated `reviewStep` that is not part of the immediate journey. “Master” is not a completion screen: it is a later state earned from a fresh delayed review.
 
 ## Assessment integrity
 
@@ -81,7 +82,7 @@ Skill records do not contain a scalar difficulty. Difficulty belongs to each ass
 
 This keeps “cardinality” as a stable mathematical idea while allowing many concrete, representational, symbolic, guided, independent, and transfer instances.
 
-Representations are recorded on both lesson steps and attempts. Rendering follows this metadata: story assessment does not reveal a concrete object model, equation assessment shows the symbolic relationship, number-word sequences render as sequences, and part-whole or number-bond assessment uses the corresponding diagram. `visualSupport` can deliberately suppress a complete model. Number Bonds assesses roles in complete relationships; calculating an unknown part remains the separate future Missing Parts skill.
+Representations are recorded on both lesson steps and attempts. Rendering follows this metadata: story assessment does not reveal a concrete object model, equation assessment shows the symbolic relationship, number-word sequences render as sequences, and part-whole or number-bond assessment uses the corresponding diagram. `visualSupport` can deliberately suppress a complete model. Number Bonds assesses roles in complete relationships; Missing Parts separately requires producing an unknown part from a known whole and part without assuming subtraction notation. A ten-unit representation keeps ten ones individually countable while showing their new unit structure.
 
 World-aware presentation follows the same metadata. The early representation ladder is concrete Mibbles or objects → structured dots → number words → numerals → part-whole diagrams → equations. A `LessonEnvironment` can contextualise a declared representation but cannot replace it, change validation, or add evidence. Stable Mibble IDs make touching, conservation, splitting, and combining visible while ordered touch history and constructed part values remain the mathematical response. See [WORLD-LESSONS.md](./WORLD-LESSONS.md).
 

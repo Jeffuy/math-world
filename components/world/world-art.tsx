@@ -1,20 +1,24 @@
 import Image from "next/image";
-
-const WORLD_ART_ROOT = "/assets/mathworld-world1-assets";
+import {
+  mibbleAssetFor,
+  pipAssetFor,
+  pipWalkingAssetFor,
+  supportingCharacterAssetFor,
+} from "@/components/world/illustrated-assets";
 
 const actorArt = {
-  archivist: `${WORLD_ART_ROOT}/characters/support/archivist_idle.png`,
-  splitter: `${WORLD_ART_ROOT}/characters/support/splitter_idle.png`,
-  "mibble-meadow": `${WORLD_ART_ROOT}/creatures/mibbles/mibble_meadow_idle.png`,
-  "mibble-village": `${WORLD_ART_ROOT}/creatures/mibbles/mibble_village_sign.png`,
-  "mibble-cave": `${WORLD_ART_ROOT}/creatures/mibbles/mibble_cave.png`,
+  archivist: supportingCharacterAssetFor("orli", "idle"),
+  splitter: supportingCharacterAssetFor("kivi", "idle"),
+  "mibble-meadow": mibbleAssetFor("meadow", "calm"),
+  "mibble-village": mibbleAssetFor("courier", "calm"),
+  "mibble-cave": mibbleAssetFor("cave", "calm"),
 } as const;
 
 const pipArt = {
-  idle: `${WORLD_ART_ROOT}/characters/pip/pip_idle.png`,
-  happy: `${WORLD_ART_ROOT}/characters/pip/pip_happy.png`,
-  walkOne: `${WORLD_ART_ROOT}/characters/pip/pip_walk_1.png`,
-  walkTwo: `${WORLD_ART_ROOT}/characters/pip/pip_walk_2.png`,
+  idle: pipAssetFor("idle"),
+  happy: pipAssetFor("celebrating"),
+  walkOne: pipWalkingAssetFor(1),
+  walkTwo: pipWalkingAssetFor(2),
 } as const;
 
 export function WorldAmbientActor({ actor }: { actor: keyof typeof actorArt }) {

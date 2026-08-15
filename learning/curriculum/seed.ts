@@ -182,7 +182,7 @@ export const seedSkills: Skill[] = [
       "Build a whole from two parts",
       "Find different decompositions of the same whole",
     ],
-    representations: ["objects", "part-whole", "numerals"],
+    representations: ["objects", "ten-unit", "numerals"],
     prerequisites: requires("skill-cardinality"),
     misconceptions: ["part-whole-parts-change-total"],
     releaseStatus: "available",
@@ -233,6 +233,8 @@ export const seedSkills: Skill[] = [
     objectives: ["Reason from a whole and known part to find the missing part"],
     representations: ["objects", "part-whole", "story"],
     prerequisites: requires("skill-compose-decompose-quantities", "skill-equality"),
+    misconceptions: ["missing-part-repeats-known-part"],
+    releaseStatus: "available",
   }),
   defineSkill({
     id: "skill-addition-as-combining",
@@ -253,6 +255,8 @@ export const seedSkills: Skill[] = [
     objectives: ["Model increase situations and identify the new quantity"],
     representations: ["objects", "story", "number-line"],
     prerequisites: requires("skill-addition-as-combining", "skill-order-numbers"),
+    misconceptions: ["increase-counts-only-arrivals"],
+    releaseStatus: "available",
   }),
   defineSkill({
     id: "skill-commutative-addition",
@@ -322,6 +326,8 @@ export const seedSkills: Skill[] = [
     objectives: ["Regroup ten individual objects as one ten"],
     representations: ["objects", "part-whole", "numerals"],
     prerequisites: requires("skill-number-bonds", "skill-order-numbers"),
+    misconceptions: ["ten-unit-changes-quantity"],
+    releaseStatus: "available",
   }),
 ];
 

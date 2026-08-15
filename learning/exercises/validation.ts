@@ -62,9 +62,37 @@ export function validateResponse(
         return result(true, normalizedResponse, exercise.correctFeedback);
       }
 
+      const issue = numeric < exercise.response.expectedValue ? "too-small" : "too-large";
+      if (exercise.payload.relationship === "missing-part") {
+        const repeatedKnownPart = numeric === exercise.payload.groupA;
+        return result(
+          false,
+          normalizedResponse,
+          repeatedKnownPart
+            ? "That is the known part. Find the other part that completes the whole."
+            : issue === "too-small"
+              ? "That part is too small to complete the whole."
+              : "That part is too large for the whole.",
+          issue,
+          repeatedKnownPart ? exercise.misconceptionId : undefined,
+        );
+      }
+      if (exercise.payload.relationship === "increase") {
+        const usedGivenAmount = numeric === exercise.payload.startValue || numeric === exercise.payload.changeValue;
+        return result(
+          false,
+          normalizedResponse,
+          usedGivenAmount
+            ? "That is one given amount. Find the quantity after the increase."
+            : issue === "too-small"
+              ? "The quantity grew, so the result must be larger than the start."
+              : "That result is too large. Check how many were added.",
+          issue,
+          usedGivenAmount ? exercise.misconceptionId : undefined,
+        );
+      }
       const omittedGroup =
         numeric === exercise.payload.groupA || numeric === exercise.payload.groupB;
-      const issue = numeric < exercise.response.expectedValue ? "too-small" : "too-large";
       const feedback = omittedGroup
         ? "That answer matches one part. The whole needs every part in the situation."
         : issue === "too-small"
@@ -196,6 +224,30 @@ export function validateResponse(
           normalizedResponse,
           "That is the example you already saw. Build the same whole with a different pair of parts.",
           "duplicate-decomposition",
+        );
+      }
+      return result(true, normalizedResponse, exercise.correctFeedback);
+    }
+    case "ten-unit-build": {
+      if (response.mode !== "ten-unit-build") {
+        return result(false, null, exercise.retryFeedback, "invalid-response");
+      }
+      const normalizedResponse: LearnerResponse = {
+        mode: "ten-unit-build",
+        onesInUnit: response.onesInUnit,
+      };
+      const validCount = Number.isSafeInteger(response.onesInUnit) &&
+        response.onesInUnit >= 0 &&
+        response.onesInUnit <= exercise.response.totalOnes;
+      if (!validCount || response.onesInUnit !== exercise.response.onesPerUnit) {
+        return result(
+          false,
+          normalizedResponse,
+          response.onesInUnit < exercise.response.onesPerUnit
+            ? "A ten unit needs more ones. Keep grouping until it contains ten."
+            : "One ten unit contains exactly ten ones. Leave any extra ones loose.",
+          "invalid-unit",
+          exercise.misconceptionId,
         );
       }
       return result(true, normalizedResponse, exercise.correctFeedback);

@@ -26,6 +26,9 @@ const authoredBySkillId: Record<string, EnvironmentAuthoring> = {
   "skill-number-bonds": authored("cavern", "Bondstone Arch connects one whole with both of its parts.", ["part-whole"], "cave-edge", "cave", "kivi"),
   "skill-equality": authored("balance-gate", "The Balance Gate opens when both sides have the same value.", ["concrete-objects"], "gate-posts", "courier", undefined, "abstract-marks"),
   "skill-addition-as-combining": authored("meeting-clearing", "Two Mibble groups arrive at the same meeting place.", ["concrete-objects", "combining"], "grass", "meadow"),
+  "skill-missing-parts": authored("cavern", "A known whole reaches Veiled Split Gate with one part still covered.", ["concrete-objects"], "cave-edge", "cave", "kivi"),
+  "skill-addition-as-increasing": authored("meeting-clearing", "One Mibble group follows Growing Trail as more travellers join it.", ["concrete-objects", "increasing"], "trail-stones", "meadow"),
+  "skill-groups-of-ten": authored("trail", "Tenstone Pass bands ten individual Mibbles into one unit of ten.", ["concrete-objects", "grouping-ten"], "trail-stones", "moon"),
 };
 
 export const countingWildsLessonEnvironments: LessonEnvironment[] = countingWilds.stages.flatMap((stage) => {
@@ -118,11 +121,14 @@ function authored(
     foregroundDecoration,
     creatureVariant,
     mathematicalActorUses,
-    creatureRepresentations: mathematicalActorUses.includes("part-whole") ? ["objects", "part-whole"] : ["objects"],
+    creatureRepresentations: mathematicalActorUses.includes("part-whole")
+      ? ["objects", "part-whole"]
+      : mathematicalActorUses.includes("grouping-ten")
+        ? ["objects", "ten-unit"]
+        : ["objects"],
     ambientActors,
     ...(supportingCharacter ? { supportingCharacter } : {}),
     mathematicalSignage,
     ambientAnimation: scene === "empty-clearing" ? "none" : "subtle",
   };
 }
-

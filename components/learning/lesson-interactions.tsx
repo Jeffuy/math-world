@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ObjectGroup } from "@/components/learning/object-group";
 import { NumberBond } from "@/components/learning/number-bond";
 import { NumberLine } from "@/components/learning/number-line";
+import { TenUnit } from "@/components/learning/ten-unit";
 import { Mascot } from "@/components/mascot/mascot";
 import { MathExpression } from "@/components/math/math-expression";
 import { CreatureGroup } from "@/components/world/math-creature";
@@ -13,7 +14,12 @@ import type {
   LessonStep,
 } from "@/learning/domain/types";
 import type { CreatureVariant, LessonEnvironment } from "@/learning/environments/types";
-import { combineCreatureActors, creatureActorIds, splitCreatureActors } from "@/learning/environments/mathematical-actors";
+import {
+  combineCreatureActors,
+  creatureActorIds,
+  increaseCreatureActors,
+  splitCreatureActors,
+} from "@/learning/environments/mathematical-actors";
 import { environmentPresentationSafety } from "@/learning/environments/safety";
 import {
   isPresentationFieldHidden,
@@ -100,6 +106,12 @@ export function LessonInteraction({
       )}
       {step.interaction === "combine-groups" && (
         <CombineGroups actors={actors} step={step} onInteracted={markInteracted} />
+      )}
+      {step.interaction === "increase-group" && (
+        <IncreaseGroup actors={actors} step={step} onInteracted={markInteracted} />
+      )}
+      {step.interaction === "regroup-ten" && !exercise && (
+        <RegroupTenScene actors={actors} step={step} onInteracted={markInteracted} />
       )}
       {(step.interaction === "question" || step.interaction === "select-answer") && (
         <AssessmentScene actors={actors} step={step} exercise={exercise} />
@@ -409,6 +421,88 @@ function CombineGroups({
   );
 }
 
+function IncreaseGroup({
+  actors,
+  step,
+  onInteracted,
+}: {
+  actors: SceneActors;
+  step: LessonStep;
+  onInteracted: () => void;
+}) {
+  const [increased, setIncreased] = useState(false);
+  const start = step.content.startValue ?? 0;
+  const change = step.content.changeValue ?? 0;
+  const actorGroups = increaseCreatureActors(start, change, "increase");
+  const arrivalIndexes = new Set(actorGroups.arrivals.map((_, index) => start + index));
+  return (
+    <div className={`increase-scene ${increased ? "increase-scene-done" : ""}`}>
+      <div className="increase-stage">
+        <span>{increased ? "The quantity after more arrive" : "The starting quantity"}</span>
+        <MathematicalCollection
+          actors={actors}
+          actorIds={increased ? actorGroups.increased : actorGroups.existing}
+          groupId="increase"
+          label={increased ? `Grown group: ${start + change}` : `Starting group: ${start}`}
+          moved={increased}
+          quantity={increased ? start + change : start}
+          {...(increased ? { selected: arrivalIndexes } : {})}
+        />
+      </div>
+      <button
+        className="discovery-button"
+        disabled={increased}
+        onClick={() => {
+          setIncreased(true);
+          onInteracted();
+        }}
+        type="button"
+      >
+        {increased ? `${change} more arrived` : `Let ${change} more arrive`}
+      </button>
+      {increased && (
+        <div className="combine-result" aria-live="polite">
+          <strong>{step.content.equation}</strong>
+          <p>{step.content.reveal}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RegroupTenScene({
+  actors,
+  step,
+  onInteracted,
+}: {
+  actors: SceneActors;
+  step: LessonStep;
+  onInteracted: () => void;
+}) {
+  const totalOnes = step.content.quantity ?? 10;
+  const [onesInUnit, setOnesInUnit] = useState(0);
+  function moveIntoUnit(): void {
+    const next = Math.min(10, onesInUnit + 1);
+    setOnesInUnit(next);
+    if (next === 10) onInteracted();
+  }
+  return (
+    <div className="ten-unit-builder">
+      <TenUnit
+        onesInUnit={onesInUnit}
+        totalOnes={totalOnes}
+        useCreatures={actors.useCreatures}
+        variant={actors.variant}
+      />
+      <div className="move-controls" aria-label="Move ones into or out of the ten unit">
+        <button disabled={onesInUnit >= Math.min(10, totalOnes)} onClick={moveIntoUnit} type="button">Move one into the unit</button>
+        <button disabled={onesInUnit === 0} onClick={() => setOnesInUnit((value) => value - 1)} type="button">Move one back out</button>
+      </div>
+      {onesInUnit === 10 && <p className="idea-reveal">{step.content.reveal}</p>}
+    </div>
+  );
+}
+
 function NumberLineExplore({ step, onInteracted }: { step: LessonStep; onInteracted: () => void }) {
   const numberLine = step.content.numberLine ?? { minimum: 0, maximum: 5, step: 1 };
   const [value, setValue] = useState(numberLine.minimum);
@@ -444,7 +538,8 @@ function AssessmentScene({
   if (
     exercise?.response.mode === "touch-sequence" ||
     exercise?.response.mode === "ordered-sequence" ||
-    exercise?.response.mode === "part-whole-build"
+    exercise?.response.mode === "part-whole-build" ||
+    exercise?.response.mode === "ten-unit-build"
   ) {
     return content.story ? <p className="story-card">{content.story}</p> : null;
   }
@@ -533,6 +628,15 @@ function ResponseControl({
           onRespond={onRespond}
         />
       );
+    case "ten-unit-build":
+      return (
+        <TenUnitResponseControl
+          actors={actors}
+          disabled={disabled}
+          definition={exercise.response}
+          onRespond={onRespond}
+        />
+      );
     case "number-line-placement":
       return <NumberLinePlacementControl disabled={disabled} definition={exercise.response} onRespond={onRespond} />;
   }
@@ -556,9 +660,14 @@ function NumberLinePlacementControl({
   disabled: boolean;
   onRespond: (response: LearnerResponse) => void;
 }) {
-  const [value, setValue] = useState<number | null>(null);
+  const [value, setValue] = useState<number | null>(definition.startValue ?? null);
   return (
     <div className="number-line-response">
+      {definition.startValue !== undefined && definition.moveBy !== undefined && (
+        <p className="number-line-journey">
+          Start at <strong>{definition.startValue}</strong>. Move forward <strong>{definition.moveBy}</strong> equal steps.
+        </p>
+      )}
       <NumberLine definition={definition} disabled={disabled} onChange={setValue} value={value} />
       <button
         className="button button-primary response-submit"
@@ -568,6 +677,48 @@ function NumberLinePlacementControl({
         }}
         type="button"
       >Check position</button>
+    </div>
+  );
+}
+
+function TenUnitResponseControl({
+  actors,
+  disabled,
+  definition,
+  onRespond,
+}: {
+  actors: SceneActors;
+  disabled: boolean;
+  definition: Extract<GeneratedExercise["response"], { mode: "ten-unit-build" }>;
+  onRespond: (response: LearnerResponse) => void;
+}) {
+  const [onesInUnit, setOnesInUnit] = useState(0);
+  return (
+    <div className="ten-unit-response">
+      <TenUnit
+        onesInUnit={onesInUnit}
+        totalOnes={definition.totalOnes}
+        useCreatures={actors.useCreatures}
+        variant={actors.variant}
+      />
+      <div className="move-controls" aria-label="Build one unit of ten">
+        <button
+          disabled={disabled || onesInUnit >= Math.min(10, definition.totalOnes)}
+          onClick={() => setOnesInUnit((value) => value + 1)}
+          type="button"
+        >Move one into the unit</button>
+        <button
+          disabled={disabled || onesInUnit === 0}
+          onClick={() => setOnesInUnit((value) => value - 1)}
+          type="button"
+        >Move one back out</button>
+      </div>
+      <button
+        className="button button-primary response-submit"
+        disabled={disabled || onesInUnit === 0}
+        onClick={() => onRespond({ mode: "ten-unit-build", onesInUnit })}
+        type="button"
+      >Check this ten unit</button>
     </div>
   );
 }
@@ -889,6 +1040,7 @@ function MathematicalCollection({
   onTouch,
   part,
   quantity,
+  selected,
   tone = "coral",
   touched,
 }: {
@@ -901,6 +1053,7 @@ function MathematicalCollection({
   onTouch?: (index: number) => void;
   part?: "a" | "b";
   quantity: number;
+  selected?: Set<number>;
   tone?: "coral" | "mint";
   touched?: Set<number>;
 }) {
@@ -915,6 +1068,7 @@ function MathematicalCollection({
       {...(moved !== undefined ? { moved } : {})}
       {...(onTouch ? { onTouch } : {})}
       {...(part ? { part } : {})}
+      {...(selected ? { selected } : {})}
       {...(touched ? { touched } : {})}
       variant={actors.variant}
     />
@@ -924,6 +1078,7 @@ function MathematicalCollection({
       label={label}
       {...(onTouch ? { onTouch } : {})}
       quantity={quantity}
+      {...(selected ? { touched: selected } : {})}
       tone={tone}
       {...(touched ? { touched } : {})}
     />
@@ -948,6 +1103,18 @@ function ContentScene({
   }
   if (presentation?.showEquationOnly) return <p className="equation-card">{content.equation}</p>;
   if (presentation?.showSequence) return <SequenceScene sequence={content.sequence ?? []} />;
+  if (step.representation === "ten-unit") {
+    const totalOnes = content.quantity ?? 10;
+    const onesInUnit = content.tenUnitState === "ones" ? 0 : Math.min(10, totalOnes);
+    return (
+      <TenUnit
+        onesInUnit={onesInUnit}
+        totalOnes={totalOnes}
+        useCreatures={actors.useCreatures}
+        variant={actors.variant}
+      />
+    );
+  }
   if (presentation?.showPartWholeDiagram) {
     if (step.representation === "number-bond" && content.numberBond) {
       return (
@@ -996,12 +1163,52 @@ function ContentScene({
       </div>
     );
   }
-  if (content.groupA !== undefined && content.groupB !== undefined) {
+  if (
+    content.startValue !== undefined &&
+    content.changeValue !== undefined &&
+    content.relationship === "increase"
+  ) {
+    const actorGroups = increaseCreatureActors(content.startValue, content.changeValue, "increase-task");
     return (
-      <div className={`assessment-groups ${actors.hintStart ? "assessment-groups-hint" : ""}`}>
+      <div className="increase-assessment">
+        <div>
+          <span>Start</span>
+          <MathematicalCollection
+            actors={actors}
+            actorIds={actorGroups.existing}
+            groupId="increase-start"
+            label={`Starting group: ${content.startValue}`}
+            quantity={content.startValue}
+          />
+        </div>
+        <div className="increase-arrival" aria-label={`${content.changeValue} more arrive`}>
+          <span aria-hidden="true">-&gt;</span>
+          <strong>{content.changeValue} more arrive</strong>
+        </div>
+        {content.equation && <strong className="increase-equation">{content.equation}</strong>}
+      </div>
+    );
+  }
+  if (content.groupA !== undefined && content.groupB !== undefined) {
+    const groupBHidden = isPresentationFieldHidden(content, "groupB");
+    return (
+      <div className={`assessment-groups ${content.relationship === "missing-part" ? "assessment-groups-missing" : ""} ${actors.hintStart ? "assessment-groups-hint" : ""}`}>
         <MathematicalCollection actors={actors} actorIds={creatureActorIds(content.groupA, "comparison-a")} groupId="comparison-a" quantity={content.groupA} label={objectGroupAccessibleLabel(content, "groupA", `First group: ${content.groupA}`)} />
-        <span aria-hidden="true">{content.relationship === "compare" ? "compared with" : "+"}</span>
-        <MathematicalCollection actors={actors} actorIds={creatureActorIds(content.groupB, "comparison-b")} groupId="comparison-b" quantity={content.groupB} label={objectGroupAccessibleLabel(content, "groupB", `Second group: ${content.groupB}`)} tone="mint" />
+        <span aria-hidden="true">
+          {content.relationship === "compare"
+            ? "compared with"
+            : content.relationship === "missing-part"
+              ? groupBHidden ? "and an unknown part make" : "and together make"
+              : "+"}
+        </span>
+        {groupBHidden ? (
+          <div aria-label="Unknown part" className="hidden-part-group"><span aria-hidden="true">?</span></div>
+        ) : (
+          <MathematicalCollection actors={actors} actorIds={creatureActorIds(content.groupB, "comparison-b")} groupId="comparison-b" quantity={content.groupB} label={objectGroupAccessibleLabel(content, "groupB", `Second group: ${content.groupB}`)} tone="mint" />
+        )}
+        {content.relationship === "missing-part" && content.total !== undefined && (
+          <div className="missing-part-whole"><span>Whole</span><strong>{content.total}</strong></div>
+        )}
         {content.equation && <strong>{content.equation}</strong>}
       </div>
     );

@@ -33,7 +33,7 @@ export function mibbleAssetFor(
     leaf: "mibble_leaf.png",
     cave: "mibble_cave.png",
     courier: "mibble_village_sign.png",
-    moon: "mibble_sleep.png",
+    moon: "mibble_hop.png",
   };
   return `${WORLD_ONE_ASSET_ROOT}/creatures/mibbles/${byVariant[variant]}`;
 }
@@ -50,6 +50,10 @@ export function pipAssetFor(expression: PipExpression): string {
     sleeping: "pip_idle.png",
   };
   return `${WORLD_ONE_ASSET_ROOT}/characters/pip/${byExpression[expression]}`;
+}
+
+export function pipWalkingAssetFor(frame: 1 | 2): string {
+  return `${WORLD_ONE_ASSET_ROOT}/characters/pip/pip_walk_${frame}.png`;
 }
 
 export function supportingCharacterAssetFor(

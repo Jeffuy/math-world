@@ -16,6 +16,8 @@ export const registeredGeneratorIds = [
   "part-whole-missing-part-v1",
   "part-whole-build-v1",
   "addition-combining-v1",
+  "addition-increasing-v1",
+  "groups-of-ten-v1",
   "quantity-conservation-v1",
   "numeral-recognition-v1",
   "quantity-comparison-v1",
@@ -108,8 +110,8 @@ function interpolatePrompt(
     .replaceAll("{storyItems}", payload.storyItems ?? "?")
     .replaceAll("{numberWord}", payload.numberWord ?? "?")
     .replaceAll(
-      /\{(quantity|groupA|groupB|total|targetValue)\}/g,
-      (_, key: "quantity" | "groupA" | "groupB" | "total" | "targetValue") =>
+      /\{(quantity|groupA|groupB|total|targetValue|startValue|changeValue)\}/g,
+      (_, key: "quantity" | "groupA" | "groupB" | "total" | "targetValue" | "startValue" | "changeValue") =>
         String(payload[key] ?? "?"),
     );
 }
@@ -207,6 +209,7 @@ function generateTask(
           groupA,
           groupB: missingPart,
           hiddenFields: ["groupB"],
+          relationship: "missing-part",
           equation: `${groupA} + ? = ${total}`,
           ...(assessment.responseMode === "choice" ? { choices } : {}),
         },
@@ -260,6 +263,64 @@ function generateTask(
           max + 2,
           seed + 43,
         ),
+      };
+    }
+    case "addition-increasing-v1": {
+      if (!["numeric-input", "number-line-placement"].includes(assessment.responseMode)) {
+        throw new Error(`${step.id} must use numeric-input or number-line-placement`);
+      }
+      const total = integerBetween(random, Math.max(4, min), Math.max(4, max));
+      const changeValue = integerBetween(random, 1, Math.min(4, total - 1));
+      const startValue = total - changeValue;
+      const numberLine = { minimum: 0, maximum: Math.max(max, total), step: 1 };
+      const payload: LessonStep["content"] = {
+        startValue,
+        changeValue,
+        total,
+        targetValue: total,
+        hiddenFields: ["total"],
+        relationship: "increase",
+        equation: `${startValue} + ${changeValue} = ?`,
+        ...(assessment.responseMode === "number-line-placement" ? { numberLine } : {}),
+      };
+      return assessment.responseMode === "number-line-placement"
+        ? {
+            payload,
+            response: {
+              mode: "number-line-placement",
+              ...numberLine,
+              targetValue: total,
+              startValue,
+              moveBy: changeValue,
+            },
+          }
+        : {
+            payload,
+            response: {
+              mode: "numeric-input",
+              expectedValue: total,
+              allowEquivalentDecimal: true,
+            },
+          };
+    }
+    case "groups-of-ten-v1": {
+      if (assessment.responseMode !== "ten-unit-build") {
+        throw new Error(`${step.id} must use ten-unit-build`);
+      }
+      const totalOnes = integerBetween(random, Math.max(10, min), Math.max(10, max));
+      return {
+        payload: {
+          quantity: totalOnes,
+          onesPerTen: 10,
+          tenUnits: 1,
+          relationship: "regroup-ten",
+          tenUnitState: "ones",
+        },
+        response: {
+          mode: "ten-unit-build",
+          totalOnes,
+          onesPerUnit: 10,
+        },
       };
     }
     case "quantity-conservation-v1": {

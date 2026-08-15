@@ -289,7 +289,33 @@ button.math-object:hover { background: rgba(255,255,255,.7); }
 .combine-result strong { font-size: 24px; }
 .combine-result p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
 .assessment-groups { position: relative; }
+.assessment-groups-missing { grid-template-columns: minmax(0,1fr) auto minmax(120px,.7fr) auto; }
 .assessment-groups > strong { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 11px; border-radius: 8px; background: var(--white); font-size: 15px; }
+.hidden-part-group { display: grid; min-width: 120px; min-height: 132px; place-items: center; border: 2px dashed var(--mint-dark); border-radius: 16px; background: rgba(230,243,236,.78); }
+.hidden-part-group span { font-size: 42px; font-weight: 900; }
+.missing-part-whole { display: grid; justify-items: center; gap: 3px; padding: 10px 15px; border-radius: 12px; background: var(--yellow); }
+.missing-part-whole span { color: var(--muted); font-size: 10px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+.missing-part-whole strong { font-size: 24px; }
+.increase-scene, .ten-unit-builder, .ten-unit-response { display: grid; gap: 15px; justify-items: center; }
+.increase-stage { display: grid; gap: 8px; justify-items: center; width: min(560px,100%); }
+.increase-stage > span, .ten-unit-loose > span, .ten-unit-band > span { font-size: 11px; font-weight: 850; letter-spacing: .07em; text-transform: uppercase; }
+.increase-assessment { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 12px; max-width: 620px; margin-inline: auto; }
+.increase-assessment > div:first-child { display: grid; gap: 6px; justify-items: center; }
+.increase-assessment > div:first-child > span { color: var(--muted); font-size: 11px; font-weight: 850; text-transform: uppercase; }
+.increase-arrival { display: grid; gap: 5px; justify-items: center; padding: 12px; border-radius: 12px; background: var(--mint); }
+.increase-arrival span { font-size: 26px; }
+.increase-arrival strong { font-size: 13px; }
+.increase-equation { grid-column: 1 / -1; justify-self: center; padding: 8px 13px; border-radius: 9px; background: white; font-size: 20px; }
+.number-line-journey { margin: 0; color: var(--muted); }
+.number-line-journey strong { color: var(--ink); }
+.ten-unit-representation { display: grid; grid-template-columns: minmax(0,1fr) minmax(260px,1fr); gap: 15px; width: min(760px,100%); }
+.ten-unit-loose, .ten-unit-band { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,250,241,.9); }
+.ten-unit-band { border: 4px solid var(--coral-dark); background: #fff4d4; box-shadow: inset 0 0 0 4px rgba(245,200,91,.35); }
+.ten-unit-band .creature-group, .ten-unit-band .object-group,
+.ten-unit-loose .creature-group, .ten-unit-loose .object-group { min-width: 0; min-height: 160px; padding: 10px; }
+.ten-unit-band .creature-group, .ten-unit-loose .creature-group { display: grid; grid-template-columns: repeat(5, minmax(42px,1fr)); align-items: center; }
+.ten-unit-band .object-group, .ten-unit-loose .object-group { grid-template-columns: repeat(5,minmax(36px,1fr)); }
+.ten-unit-complete .ten-unit-band { border-color: var(--mint-dark); background: #e6f3ec; }
 
 .teach-mascot-scene { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 22px; max-width: 570px; margin-inline: auto; padding: 23px; border-radius: 16px; background: #fff4d4; text-align: left; }
 .teach-mascot-scene > div:last-child { position: relative; padding: 16px 18px; border-radius: 14px; background: white; }
@@ -307,7 +333,7 @@ button.math-object:hover { background: rgba(255,255,255,.7); }
 .numeric-response > div { display: flex; justify-content: center; gap: 10px; width: 100%; }
 .numeric-response input { width: min(180px, 45%); min-height: 54px; padding: 8px 14px; border: 2px solid var(--line); border-radius: 10px; background: white; color: var(--ink); font: inherit; font-size: 23px; font-weight: 850; text-align: center; }
 .numeric-response input:focus-visible { border-color: var(--coral); outline: 3px solid rgba(224,107,79,.2); outline-offset: 2px; }
-.touch-response, .ordered-response, .part-whole-response { display: grid; gap: 14px; }
+.touch-response, .ordered-response, .part-whole-response, .ten-unit-response { display: grid; gap: 14px; }
 .ordered-response ol { display: grid; gap: 8px; max-width: 560px; width: 100%; margin: 0 auto; padding: 0; list-style: none; }
 .ordered-response li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; min-height: 56px; padding: 7px 9px 7px 18px; border: 1px solid var(--line); border-left: 4px solid var(--mint-dark); border-radius: 9px; background: white; text-align: left; }
 .ordered-response li strong { text-transform: lowercase; }
@@ -511,10 +537,13 @@ button.math-object:hover { background: rgba(255,255,255,.7); }
   .part-card .object-group { grid-template-columns: repeat(3, 28px); }
   .part-card .math-object { min-width: 26px; font-size: 24px; }
   .move-controls { flex-direction: column; }
-  .combine-groups, .assessment-groups { grid-template-columns: 1fr; }
+  .combine-groups, .assessment-groups, .assessment-groups-missing { grid-template-columns: 1fr; }
   .combine-groups .object-group, .assessment-groups .object-group { grid-template-columns: repeat(4, 38px); min-height: 105px; }
   .combine-symbol, .assessment-groups > span { line-height: .6; }
   .assessment-groups > strong { position: static; transform: none; }
+  .increase-assessment, .ten-unit-representation { grid-template-columns: 1fr; }
+  .increase-equation { grid-column: 1; }
+  .ten-unit-band .creature-group, .ten-unit-loose .creature-group { grid-template-columns: repeat(5,minmax(42px,1fr)); }
   .teach-mascot-scene { grid-template-columns: 1fr; justify-items: center; padding: 18px; }
   .answer-grid { grid-template-columns: 1fr; }
   .sequence-strip { padding: 16px 9px; }

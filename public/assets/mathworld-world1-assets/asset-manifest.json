@@ -86,7 +86,6 @@
       "landmarks/splitstone_cavern.png",
       "landmarks/balance_gate.png",
       "landmarks/signpost.png"
-    ],
-    "sourceSheets": "source-sheets/"
+    ]
   }
 }

@@ -12,7 +12,7 @@ export type LessonSceneType =
   | "balance-gate";
 
 export type CreatureVariant = "meadow" | "leaf" | "courier" | "cave" | "moon";
-export type MathematicalActorUse = "concrete-objects" | "transformation" | "part-whole" | "combining";
+export type MathematicalActorUse = "concrete-objects" | "transformation" | "part-whole" | "combining" | "increasing" | "grouping-ten";
 export type SupportingCharacter = "orli" | "kivi";
 
 export interface LessonEnvironment {
@@ -50,4 +50,3 @@ export interface EnvironmentPresentationSafety {
   pipMode: "hidden" | "guide" | "hint" | "teaching";
   useCreatureActors: boolean;
 }
-
