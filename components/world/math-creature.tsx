@@ -1,9 +1,15 @@
 import type { LessonStepContent } from "@/learning/domain/types";
 import type { CreatureVariant as MibbleVariant } from "@/learning/environments/types";
 import { creatureActorIds } from "@/learning/environments/mathematical-actors";
+import {
+  mibbleAssetFor,
+  type CreatureVisualState,
+  type MibbleExpression,
+} from "@/components/world/illustrated-assets";
+import { AssetImage } from "@/components/world/asset-image";
 
 export type { CreatureVariant as MibbleVariant } from "@/learning/environments/types";
-export type MibbleExpression = "calm" | "happy" | "curious" | "sleepy";
+export type { MibbleExpression } from "@/components/world/illustrated-assets";
 
 export function MathCreature({
   species = "mibble",
@@ -13,6 +19,7 @@ export function MathCreature({
   decorative = false,
   mathematical = false,
   label,
+  visualState = "default",
 }: {
   species?: "mibble";
   variant?: MibbleVariant;
@@ -21,24 +28,20 @@ export function MathCreature({
   decorative?: boolean;
   mathematical?: boolean;
   label?: string;
+  visualState?: CreatureVisualState;
 }) {
+  const asset = mibbleAssetFor(variant, expression, visualState);
   return (
     <span
       aria-hidden={decorative || mathematical ? "true" : undefined}
       aria-label={!decorative && !mathematical ? label ?? `${variant} Mibble` : undefined}
       className={`math-creature math-creature-${species} mibble-${variant} mibble-${expression} creature-${size}`}
+      data-creature-asset={asset}
       data-creature-purpose={mathematical ? "mathematical" : "decorative"}
       data-math-creature={mathematical ? "true" : undefined}
       role={!decorative && !mathematical ? "img" : undefined}
     >
-      <span className="mibble-body">
-        <span className="mibble-mark" />
-        <span className="mibble-eye mibble-eye-left" />
-        <span className="mibble-eye mibble-eye-right" />
-        <span className="mibble-mouth" />
-      </span>
-      <span className="mibble-foot mibble-foot-left" />
-      <span className="mibble-foot mibble-foot-right" />
+      <AssetImage alt="" aria-hidden="true" className="math-creature-image" fill sizes="64px" src={asset} />
     </span>
   );
 }
@@ -95,6 +98,7 @@ export function CreatureGroup({
               mathematical
               size="small"
               variant={variant}
+              visualState={isTouched ? "touched" : "default"}
             />
           </span>
         );

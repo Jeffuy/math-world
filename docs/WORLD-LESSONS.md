@@ -17,7 +17,7 @@ Replay uses the same environment but skips the entry intro for an already comple
 
 `LessonEnvironment` is presentation data in `learning/environments/`. It maps each released lesson to its existing world, region, stage, landmark, scene layers, creature variant, supporting character, ambient policy, and permitted mathematical-actor uses. It contains no answer, generator, validation, prerequisite, mastery, or reward logic.
 
-The reusable shell renders the location header, restrained backdrop, landmark, trail progress, entry transition, and completion emblem. The ordinary lesson step remains the source of teaching purpose, interaction, representation, hints, and assessment.
+The reusable shell renders the location header, a subtle crop of the World One painting, its supplied landmark art, trail progress, entry transition, and completion emblem. The ordinary lesson step remains the source of teaching purpose, interaction, representation, hints, and assessment.
 
 ## Representation ladder
 
@@ -57,11 +57,10 @@ Unknown groups use generic labels such as “Countable group of Mibbles”. Give
 
 Pip appears selectively: a brief world entry, a teaching invitation, a requested hint, outcome feedback, and stage completion. Pip stays spatially separate from answer choices and is absent before an unassisted assessment response. Correct feedback uses a calm celebration; errors use curious, thinking, or misconception reactions without shaming language.
 
-Orli may appear in Symbol Village and Kivi in Splitstone Caverns only as contextual supporting characters. Their marks and positions never encode answers. Sound hooks are a future presentation concern; this milestone adds no audio assets or sound system.
+Orli may appear in Symbol Village and Kivi in Splitstone Caverns only as contextual supporting characters, using their supplied idle, explaining or splitting, and happy poses. Their marks and positions never encode answers. Sound hooks are a future presentation concern; this milestone adds no audio assets or sound system.
 
 ## Return and unlock
 
 The completion state's primary action is **Back to the world**. On return, the map selects the originating stage and Pip reacts briefly. A path receives the new-path treatment only when it leaves the returned stage, its destination is currently replayable, and the graph-derived path is not locked. The existing recommendation highlights one useful next stage without forcing it. Teaching completion alone cannot fake an unlock.
 
 On narrow screens, scenery, ambient actors, signage, and supporting characters yield before the mathematical interaction. `prefers-reduced-motion` removes entry, actor, path, and ambient travel while preserving explicit before/after states and labels.
-

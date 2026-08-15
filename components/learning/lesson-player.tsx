@@ -657,7 +657,7 @@ function WaitingForReview({
 }) {
   return (
     <motion.div animate={{ opacity: 1 }} className="lesson-complete" initial={{ opacity: 0 }}>
-      <Mascot size="large" />
+      <Mascot explorer size="large" />
       <p className="exercise-overline">Ready for now</p>
       <h2 id="lesson-step-heading">Let this idea rest.</h2>
       <p>You showed that you can use “{lessonTitle}”. We will ask about it again {reviewDueAt ? formatReviewDate(reviewDueAt) : "later"}.</p>

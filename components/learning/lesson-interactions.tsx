@@ -454,7 +454,7 @@ function AssessmentScene({
 function TeachMascotScene({ step }: { step: LessonStep }) {
   return (
     <div className="teach-mascot-scene">
-      <Mascot size="large" />
+      <Mascot expression="thinking" explorer size="large" />
       <div>
         <span>Pip’s thinking</span>
         <p>{step.prompt}</p>

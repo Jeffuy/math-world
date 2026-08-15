@@ -1,12 +1,7 @@
-export type PipExpression =
-  | "idle"
-  | "walking"
-  | "curious"
-  | "thinking"
-  | "celebrating"
-  | "confused"
-  | "pointing"
-  | "sleeping";
+import { AssetImage } from "@/components/world/asset-image";
+import { pipAssetFor, type PipExpression } from "@/components/world/illustrated-assets";
+
+export type { PipExpression } from "@/components/world/illustrated-assets";
 
 export function Mascot({
   size = "medium",
@@ -17,9 +12,22 @@ export function Mascot({
   expression?: PipExpression;
   explorer?: boolean;
 }) {
+  if (explorer) {
+    const asset = pipAssetFor(expression);
+    return (
+      <div
+        aria-label={`Pip, the Mathworld guide, ${expression}`}
+        className={`mascot mascot-${size} mascot-illustrated mascot-${expression}`}
+        data-pip-asset={asset}
+        role="img"
+      >
+        <AssetImage alt="" aria-hidden="true" className="mascot-illustrated-image" fill sizes="96px" src={asset} />
+      </div>
+    );
+  }
   return (
     <div
-      className={`mascot mascot-${size} mascot-${expression} ${explorer ? "mascot-explorer" : ""}`}
+      className={`mascot mascot-${size} mascot-${expression}`}
       role="img"
       aria-label={`Pip, the Mathworld guide, ${expression}`}
     >

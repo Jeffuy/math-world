@@ -818,38 +818,9 @@ button.math-object:hover { background: rgba(255,255,255,.7); }
   font-weight: 900;
 }
 
-.world-pip-celebrating .mascot { animation: pip-celebrate .45s ease-in-out 2 alternate; }
-@keyframes pip-celebrate { to { transform: rotate(6deg) translateY(-9px); } }
-
 .mascot-compass,
 .mascot-foot,
 .mascot-arm { position: absolute; opacity: 0; }
-.mascot-explorer .mascot-compass {
-  right: -13%;
-  bottom: 3%;
-  display: grid;
-  width: 38%;
-  height: 38%;
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  background: #f4efe1;
-  opacity: 1;
-}
-.mascot-explorer .mascot-compass::after {
-  content: "";
-  position: absolute;
-  left: 43%;
-  top: 12%;
-  width: 13%;
-  height: 72%;
-  background: var(--coral);
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-  transform: rotate(28deg);
-}
-.mascot-explorer .mascot-foot { bottom: -11%; width: 26%; height: 15%; border: 2px solid var(--ink); border-radius: 50%; background: #eeb953; opacity: 1; }
-.mascot-explorer .mascot-foot-left { left: 15%; }
-.mascot-explorer .mascot-foot-right { right: 15%; }
-.mascot-explorer .mascot-arm { right: -10%; top: 46%; width: 28%; height: 8%; border: 2px solid var(--ink); border-left: 0; border-radius: 0 999px 999px 0; opacity: 1; transform-origin: left center; }
 .mascot-walking .mascot-foot-left { transform: translateY(-3px); }
 .mascot-walking .mascot-foot-right { transform: translateY(2px); }
 .mascot-curious .mascot-eye-right { top: 33%; }
@@ -858,6 +829,8 @@ button.math-object:hover { background: rgba(255,255,255,.7); }
 .mascot-confused .mascot-eye-left { transform: rotate(-18deg); }
 .mascot-pointing .mascot-arm { transform: rotate(-24deg); }
 .mascot-sleeping .mascot-eye { height: 2px; border-radius: 0; }
+.mascot-illustrated { overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; filter: drop-shadow(0 5px 4px rgba(23,43,42,.2)); transform: none; }
+.mascot-illustrated-image { object-fit: contain; }
 
 .math-creature {
   position: relative;
@@ -866,49 +839,16 @@ button.math-object:hover { background: rgba(255,255,255,.7); }
   height: 48px;
   flex: 0 0 auto;
 }
-.creature-small { width: 30px; height: 30px; }
+.creature-small { width: 42px; height: 42px; }
 .creature-large { width: 64px; height: 64px; }
-.mibble-body {
-  position: absolute;
-  inset: 5% 5% 14%;
-  border: 2px solid #294a43;
-  border-radius: 49% 51% 44% 56% / 48% 45% 55% 52%;
-  background: #e78567;
-  box-shadow: inset -4px -5px 0 rgba(71, 63, 38, .12);
-}
-.mibble-mark { position: absolute; left: 15%; top: 12%; width: 23%; height: 17%; border-radius: 80% 20% 70% 30%; background: rgba(255, 253, 250, .5); transform: rotate(-18deg); }
-.mibble-eye { position: absolute; top: 38%; width: 10%; height: 13%; border-radius: 50%; background: #17332e; }
-.mibble-eye-left { left: 28%; }
-.mibble-eye-right { right: 28%; }
-.mibble-mouth { position: absolute; left: 42%; bottom: 20%; width: 16%; height: 8%; border-bottom: 1.5px solid #17332e; border-radius: 50%; }
-.mibble-foot { position: absolute; bottom: 5%; width: 27%; height: 18%; border: 2px solid #294a43; border-radius: 50%; background: #d8a655; }
-.mibble-foot-left { left: 13%; transform: rotate(-8deg); }
-.mibble-foot-right { right: 13%; transform: rotate(8deg); }
-.mibble-leaf .mibble-body { border-radius: 50% 50% 38% 62% / 40% 42% 58% 60%; background: #8db56f; }
-.mibble-leaf .mibble-mark { width: 17%; height: 32%; border-radius: 90% 10%; background: #416b51; }
-.mibble-courier .mibble-body { background: #efbb58; }
-.mibble-courier .mibble-mark { border-radius: 2px; background: #c65f4c; }
-.mibble-cave .mibble-body { border-radius: 42% 58% 45% 55% / 58% 42% 58% 42%; background: #778d7e; }
-.mibble-cave .mibble-mark { border-radius: 50%; background: #c4d2c2; }
-.mibble-moon .mibble-body { background: #8a88ad; }
-.mibble-moon .mibble-mark { background: #e8dda4; clip-path: circle(50% at 50% 50%); }
-.mibble-happy .mibble-mouth { height: 13%; border-width: 2px; }
-.mibble-curious .mibble-eye-right { top: 32%; }
-.mibble-sleepy .mibble-eye { height: 1px; border-radius: 0; }
+.math-creature-image { object-fit: contain; filter: drop-shadow(0 4px 3px rgba(23,43,42,.18)); }
 
 .creature-group { display: inline-flex; flex-wrap: wrap; align-items: end; justify-content: center; gap: 8px; }
 .creature-group-animated .math-creature:nth-child(odd) { animation: mibble-bob 1.8s ease-in-out infinite alternate; }
 @keyframes mibble-bob { to { transform: translateY(-4px); } }
 
-.world-character { position: relative; display: inline-block; width: 45px; height: 60px; }
-.world-character-body { position: absolute; inset: 5px 4px 2px; border: 3px solid #294a43; border-radius: 46% 54% 34% 36%; background: #d7d0a5; box-shadow: inset -5px -5px 0 rgba(41, 74, 67, .13); }
-.world-character-eye { position: absolute; z-index: 1; top: 24px; width: 4px; height: 5px; border-radius: 50%; background: #294a43; }
-.world-character-eye-left { left: 15px; }
-.world-character-eye-right { right: 15px; }
-.world-character-detail { position: absolute; z-index: 2; }
-.world-character-orli .world-character-detail { left: -3px; top: 4px; width: 50px; height: 15px; border: 3px solid #294a43; border-radius: 50%; background: #c9634e; transform: rotate(-5deg); }
-.world-character-kivi .world-character-body { border-radius: 40% 60% 45% 55%; background: #78937a; }
-.world-character-kivi .world-character-detail { left: 10px; bottom: 4px; width: 25px; height: 19px; border: 3px solid #294a43; background: #e8dbab; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.world-character { position: relative; display: inline-block; width: 78px; height: 88px; }
+.world-character-image { object-fit: contain; filter: drop-shadow(0 5px 4px rgba(23,43,42,.2)); }
 .world-stage-panel {
   position: fixed;
   z-index: 50;
@@ -984,8 +924,7 @@ button.math-object:hover { background: rgba(255,255,255,.7); }
   html { scroll-behavior: auto; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
   .stage-recommended .stage-rune::after,
-  .creature-group-animated .math-creature,
-  .world-pip-celebrating .mascot { animation: none !important; }
+  .creature-group-animated .math-creature { animation: none !important; }
 }
 
 /* World One illustrated asset pass */
@@ -1306,32 +1245,22 @@ button.math-object:hover { background: rgba(255,255,255,.7); }
 }
 .lesson-environment-content { position: relative; z-index: 2; }
 .lesson-environment-backdrop { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
-.lesson-backdrop-sky { position: absolute; inset: 0 0 43%; background: linear-gradient(#d9ede8, #edf2d9); }
-.lesson-backdrop-land { position: absolute; inset: 42% -8% -18%; border-radius: 50% 50% 0 0; background: #bfd59b; box-shadow: inset 0 30px 0 rgba(255,255,255,.18); transform: rotate(-2deg); }
-.lesson-backdrop-landmark { position: absolute; right: 5%; top: 95px; width: 210px; height: 190px; border: 7px solid rgba(41,74,67,.3); border-bottom-width: 18px; border-radius: 48% 48% 16px 16px; opacity: .48; }
-.lesson-backdrop-landmark::before,
-.lesson-backdrop-landmark::after { content: ""; position: absolute; background: rgba(255,253,250,.42); }
-.lesson-backdrop-landmark::before { left: 45%; top: -35px; width: 28px; height: 210px; transform: rotate(42deg); }
-.lesson-backdrop-landmark::after { left: 15%; top: 46%; width: 70%; height: 20px; }
-.lesson-foreground { position: absolute; inset: auto -2% -25px; height: 110px; border-top: 4px solid rgba(41,74,67,.25); background: repeating-linear-gradient(112deg, transparent 0 24px, rgba(41,74,67,.2) 25px 29px, transparent 30px 44px); opacity: .56; }
-.lesson-foreground-signpost::after { content: ""; position: absolute; right: 10%; bottom: 36px; width: 86px; height: 54px; border: 5px solid #6b674a; background: #ebd49a; transform: rotate(2deg); }
-.lesson-foreground-bridge-rail { height: 145px; border-top: 12px double #765f43; background: repeating-linear-gradient(90deg, transparent 0 82px, rgba(87,65,44,.45) 83px 93px); }
-.lesson-foreground-trail-stones { background: repeating-radial-gradient(ellipse at bottom, rgba(75,91,78,.36) 0 13px, transparent 14px 45px); }
-.lesson-foreground-cave-edge { background: repeating-linear-gradient(135deg, #536960 0 24px, #687b6f 25px 46px); }
-.lesson-foreground-gate-posts { border-top: 10px double #425c52; }
-.lesson-scene-cavern { background: #dfe5d2; }
-.lesson-scene-cavern .lesson-backdrop-sky { background: linear-gradient(#546b63, #839081); }
-.lesson-scene-cavern .lesson-backdrop-land { background: #85937d; }
-.lesson-scene-village .lesson-backdrop-landmark { border-radius: 6px 6px 24px 24px; background: rgba(239,187,88,.28); }
-.lesson-scene-bridge .lesson-backdrop-land { background: linear-gradient(#9ac8cf 0 34%, #bdd39e 35%); }
-.lesson-scene-empty-clearing .lesson-backdrop-landmark { display: none; }
-.lesson-scene-empty-clearing .lesson-backdrop-land { background: #d8d6b2; }
-.lesson-scene-trail .lesson-backdrop-land { background: linear-gradient(115deg, #bed49c 0 42%, #d6be88 43% 59%, #bed49c 60%); }
-.lesson-scene-balance-gate .lesson-backdrop-landmark { border-radius: 90px 90px 0 0; border-bottom: 0; }
+.lesson-world-background { object-fit: cover; object-position: 18% 58%; opacity: .2; filter: saturate(.78) contrast(.92); }
+.lesson-backdrop-wash { position: absolute; inset: 0; background: linear-gradient(110deg, rgba(239,244,223,.94) 0 38%, rgba(239,244,223,.76) 62%, rgba(239,244,223,.88)); }
+.lesson-backdrop-landmark { position: absolute; z-index: 1; right: 4%; top: 112px; width: clamp(180px,25vw,285px); height: auto; opacity: .24; filter: saturate(.78) drop-shadow(0 10px 8px rgba(23,43,42,.18)); }
+.lesson-foreground { position: absolute; z-index: 1; inset: auto -2% -25px; height: 95px; border-top: 2px solid rgba(41,74,67,.13); background: linear-gradient(180deg, rgba(255,255,255,0), rgba(56,91,67,.12)); opacity: .5; }
+.lesson-scene-grove .lesson-world-background { object-position: 12% 35%; }
+.lesson-scene-village .lesson-world-background { object-position: 40% 25%; }
+.lesson-scene-bridge .lesson-world-background { object-position: 43% 48%; }
+.lesson-scene-empty-clearing .lesson-world-background { object-position: 65% 45%; }
+.lesson-scene-trail .lesson-world-background { object-position: 84% 30%; }
+.lesson-scene-cavern .lesson-world-background { object-position: 56% 78%; }
+.lesson-scene-meeting-clearing .lesson-world-background { object-position: 82% 70%; }
+.lesson-scene-balance-gate .lesson-world-background { object-position: 84% 58%; }
 .lesson-safe-signage { position: absolute; right: 13%; top: 170px; padding: 7px 13px; border: 3px solid rgba(41,74,67,.28); background: rgba(255,244,190,.62); color: rgba(41,74,67,.55); font-weight: 900; transform: rotate(-3deg); }
-.lesson-ambient-actors { position: absolute; left: 5%; bottom: 84px; display: flex; gap: 20px; }
+.lesson-ambient-actors { position: absolute; z-index: 2; left: 5%; bottom: 84px; display: flex; gap: 20px; }
 .lesson-ambient-actors .math-creature:nth-child(2) { transform: translateY(15px) rotate(4deg); }
-.lesson-supporting-character { position: absolute; right: 9%; bottom: 86px; }
+.lesson-supporting-character { position: absolute; z-index: 2; right: 9%; bottom: 76px; }
 .ambient-subtle .lesson-ambient-actors { animation: lesson-ambient-breathe 3.4s ease-in-out infinite alternate; }
 @keyframes lesson-ambient-breathe { to { transform: translateY(-5px); } }
 
@@ -1387,11 +1316,11 @@ button.math-object:hover { background: rgba(255,255,255,.7); }
 .creature-touch-target:hover { border-color: var(--mint-dark); background: rgba(255,255,255,.75); }
 .creature-actor-touched { transform: translateY(-5px) scale(.9); filter: drop-shadow(0 5px 0 rgba(36,103,87,.2)); }
 .creature-actor-touched::after { content: "✓"; position: absolute; right: -5px; top: -6px; display: grid; width: 18px; height: 18px; place-items: center; border-radius: 50%; background: var(--ink); color: white; font-size: 9px; }
+.creature-actor-selected { border-radius: 50%; outline: 3px dashed var(--coral-dark); outline-offset: 2px; transform: scale(1.06); }
 .creature-actor-moved { transform: translateX(4px) rotate(5deg); }
 .creature-actor-hint { border-radius: 50%; outline: 3px solid rgba(245,200,91,.7); outline-offset: 3px; }
 .creature-group-empty { color: var(--muted); font-size: 12px; font-weight: 800; }
 .part-card .creature-group { min-width: 0; min-height: 105px; padding: 8px; gap: 4px; background: transparent; }
-.part-card .creature-part-b .mibble-body { background: #75a98e; }
 .combine-groups .creature-group,
 .assessment-groups .creature-group { min-width: 0; min-height: 180px; padding: 12px; }
 .combine-groups-complete .creature-group { margin-inline: auto; }
@@ -1418,7 +1347,7 @@ button.math-object:hover { background: rgba(255,255,255,.7); }
   .lesson-ambient-actors,
   .lesson-supporting-character,
   .lesson-safe-signage { display: none; }
-  .lesson-backdrop-landmark { right: -60px; top: 120px; transform: scale(.68); }
+  .lesson-backdrop-landmark { right: -24px; top: 130px; width: 190px; opacity: .18; }
   .lesson-entry-transition { flex-direction: column; text-align: center; }
   .lesson-trail-progress { gap: 4px; padding-inline: 10px; overflow: hidden; }
   .lesson-trail-progress span { width: 11px; flex: 0 0 11px; }

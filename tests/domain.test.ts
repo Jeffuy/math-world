@@ -6,6 +6,12 @@ import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LessonEnvironmentBackdrop } from "@/components/learning/lesson-environment";
 import { CreatureGroup, CreatureMathDemo } from "@/components/world/math-creature";
+import {
+  lessonLandmarkAssetFor,
+  mibbleAssetFor,
+  pipAssetFor,
+  supportingCharacterAssetFor,
+} from "@/components/world/illustrated-assets";
 import { arePrerequisitesMet, validateCurriculum } from "@/learning/curriculum/graph";
 import { curriculumBranches, curriculumCatalog } from "@/learning/catalog";
 import { searchCurriculum } from "@/learning/catalog/search";
@@ -691,7 +697,7 @@ test("numeric input accepts equivalent simple forms and rejects empty or wrong i
   assert.equal(normalizeNumericInput("2 + 3"), null);
 });
 
-test("touch sequence validates exact one-to-one interaction history", () => {
+test("illustrated Mibble presentation leaves exact one-to-one touch history unchanged", () => {
   const lesson = seedLessonById.get("lesson-count-each-object-once")!;
   const step = lesson.steps.find((candidate) => candidate.id === "one-to-one-independent")!;
   const exercise = generateExerciseForStep(lesson, step, 77);
@@ -1673,6 +1679,56 @@ test("Mibble groups render exact, bounded mathematical collections with accessib
   assert.match(demonstration, /Five Mibbles combined/);
 });
 
+test("illustrated creature and Pip states resolve to the intended World One assets", () => {
+  assert.match(mibbleAssetFor("meadow", "calm"), /mibble_meadow_idle\.png$/);
+  assert.match(mibbleAssetFor("meadow", "happy"), /mibble_meadow_happy\.png$/);
+  assert.match(mibbleAssetFor("meadow", "happy", "touched"), /mibble_meadow_tapped\.png$/);
+  assert.match(mibbleAssetFor("leaf", "curious"), /mibble_leaf\.png$/);
+  assert.match(mibbleAssetFor("cave", "calm"), /mibble_cave\.png$/);
+  assert.match(mibbleAssetFor("courier", "calm"), /mibble_village_sign\.png$/);
+  assert.match(mibbleAssetFor("moon", "sleepy"), /mibble_sleep\.png$/);
+  assert.match(pipAssetFor("idle"), /pip_idle\.png$/);
+  assert.match(pipAssetFor("walking"), /pip_walk_1\.png$/);
+  assert.match(pipAssetFor("celebrating"), /pip_happy\.png$/);
+  assert.match(pipAssetFor("thinking"), /pip_thinking\.png$/);
+  assert.match(pipAssetFor("pointing"), /pip_pointing\.png$/);
+  assert.match(supportingCharacterAssetFor("orli", "explaining"), /archivist_explaining\.png$/);
+  assert.match(supportingCharacterAssetFor("kivi", "explaining"), /splitter_splitting\.png$/);
+});
+
+test("illustrated mathematical actors keep exact counts, touched state, and zero", () => {
+  const group = renderToStaticMarkup(CreatureGroup({ count: 5, touched: new Set([1]) }));
+  assert.equal((group.match(/data-math-creature="true"/g) ?? []).length, 5);
+  assert.equal((group.match(/data-creature-asset="[^"]*mibble_meadow_tapped\.png"/g) ?? []).length, 1);
+  assert.match(group, /creature-actor-touched/);
+  const zero = renderToStaticMarkup(CreatureGroup({ count: 0, label: "Empty collection" }));
+  assert.equal((zero.match(/data-math-creature="true"/g) ?? []).length, 0);
+  assert.match(zero, /No Mibbles here/);
+});
+
+test("ambient illustrated actors and lesson landmarks remain outside task counts", () => {
+  const environment = resolveLessonEnvironment("skill-recognise-numerals");
+  const markup = renderToStaticMarkup(LessonEnvironmentBackdrop({
+    environment,
+    safety: {
+      isAssessment: false,
+      countSensitive: false,
+      showAmbientActors: true,
+      showMathematicalSignage: true,
+      pipMode: "guide",
+      useCreatureActors: false,
+    },
+  }));
+  assert.equal((markup.match(/data-creature-purpose="decorative"/g) ?? []).length, 2);
+  assert.equal((markup.match(/data-math-creature="true"/g) ?? []).length, 0);
+  assert.match(markup, /counting-wilds-background\.webp/);
+  assert.match(markup, /symbol_village\.png/);
+  assert.match(markup, /archivist_explaining\.png/);
+  assert.match(supportingCharacterAssetFor("kivi", "happy"), /splitter_happy\.png$/);
+  assert.match(lessonLandmarkAssetFor("balance-gate")?.src ?? "", /balance_gate\.png$/);
+  assert.equal(lessonLandmarkAssetFor("meadow"), null);
+});
+
 test("every released lesson has a world-consistent environment", () => {
   assert.deepEqual(
     validateLessonEnvironments(countingWildsLessonEnvironments, seedSkills, seedLessons, countingWilds),
@@ -1715,6 +1771,7 @@ test("assessment scenery never adds countable actors, answer signage, or advance
   assert.equal(safety.pipMode, "hidden");
   const markup = renderToStaticMarkup(LessonEnvironmentBackdrop({ environment, safety }));
   assert.doesNotMatch(markup, /data-ambient-actor-group|data-assessment-signage|data-math-creature/);
+  assert.doesNotMatch(markup, /data-creature-purpose="decorative"/);
   assert.equal(exercise.response.mode, "choice");
   if (exercise.response.mode === "choice") {
     assert.doesNotMatch(markup, new RegExp(`>${exercise.response.expectedValue}<`));

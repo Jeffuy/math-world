@@ -33,7 +33,7 @@ Lesson scenery follows the representation instead of competing with it. Concrete
 
 ## Mascot
 
-Pip is a replaceable pedagogical role, shown with the existing lightweight lesson character and with supplied illustrated idle, walk, and happy art on the overworld. Pip may model a strategy, voice a plausible misconception, ask the learner to explain, or receive a correction. Pip must never provide information required to interpret the mathematics solely through decoration or animation.
+Pip is a replaceable pedagogical role. Lessons and the overworld use the supplied illustrated idle, walking, happy, thinking, and pointing poses; non-world introductory surfaces may retain the lightweight mark. Pip may model a strategy, voice a plausible misconception, ask the learner to explain, or receive a correction. Pip must never provide information required to interpret the mathematics solely through decoration or animation.
 
 Inside lessons, Pip appears for a brief entry, selective teaching or requested hints, outcome feedback, and completion—not beside every instruction. Before an unassisted assessment response Pip is absent or neutral and never points, looks, or stands near a correct option.
 

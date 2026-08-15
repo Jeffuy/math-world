@@ -2,6 +2,11 @@ import type { ReactNode } from "react";
 import { Mascot } from "@/components/mascot/mascot";
 import { MathCreature } from "@/components/world/math-creature";
 import { WorldCharacter } from "@/components/world/world-character";
+import {
+  lessonLandmarkAssetFor,
+  WORLD_ONE_BACKGROUND_ASSET,
+} from "@/components/world/illustrated-assets";
+import { AssetImage } from "@/components/world/asset-image";
 import type { EnvironmentPresentationSafety, LessonEnvironment } from "@/learning/environments/types";
 
 export function LessonEnvironmentShell({
@@ -29,11 +34,28 @@ export function LessonEnvironmentBackdrop({
   safety: EnvironmentPresentationSafety | null;
 }) {
   const showAmbient = safety?.showAmbientActors ?? false;
+  const landmarkAsset = lessonLandmarkAssetFor(environment.scene);
+  const supportingPose = safety?.showMathematicalSignage
+    ? "explaining"
+    : safety?.pipMode === "guide"
+      ? "happy"
+      : "idle";
   return (
     <div aria-hidden="true" className={`lesson-environment-backdrop ambient-${environment.ambientAnimation}`}>
-      <span className="lesson-backdrop-sky" />
-      <span className="lesson-backdrop-land" />
-      <span className="lesson-backdrop-landmark" data-landmark-kind={environment.scene} />
+      <AssetImage alt="" aria-hidden="true" className="lesson-world-background" fill sizes="(max-width: 900px) 100vw, 1200px" src={WORLD_ONE_BACKGROUND_ASSET} />
+      <span className="lesson-backdrop-wash" />
+      {landmarkAsset && (
+        <AssetImage
+          alt=""
+          aria-hidden="true"
+          className="lesson-backdrop-landmark"
+          data-landmark-kind={environment.scene}
+          height={landmarkAsset.height}
+          sizes="280px"
+          src={landmarkAsset.src}
+          width={landmarkAsset.width}
+        />
+      )}
       <span className={`lesson-foreground lesson-foreground-${environment.foregroundDecoration}`} />
       {safety?.showMathematicalSignage && (
         <span className="lesson-safe-signage" data-assessment-signage="safe">◇ · ∥</span>
@@ -45,7 +67,7 @@ export function LessonEnvironmentBackdrop({
         </div>
       )}
       {showAmbient && environment.supportingCharacter && (
-        <div className="lesson-supporting-character"><WorldCharacter character={environment.supportingCharacter} /></div>
+        <div className="lesson-supporting-character"><WorldCharacter character={environment.supportingCharacter} pose={supportingPose} /></div>
       )}
     </div>
   );
